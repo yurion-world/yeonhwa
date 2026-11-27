@@ -146,7 +146,7 @@ function free(){if(deskOn)hideDesk();
 $('room').addEventListener('click',e=>{
   const r=e.currentTarget.getBoundingClientRect();
   {const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;if(onCat(lx,ly)){catPoke();return}}
-  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 로그인해 주세요');return}
+  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 닉네임을 정해 주세요');return}
   const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;
   if(onCat(lx,ly)){catPoke();return}
   const t={x:Math.round(Math.min(W-22,Math.max(22,lx))),y:Math.round(Math.min(140,Math.max(60,ly-20)))};
@@ -219,12 +219,13 @@ function renderMe(){
   $('btnLeave').disabled=me.where!=='seat';
   if($('goalForm').hidden)$('goalText').textContent=me.name?(me.goal||'자유 공부'):'-';
   $('btnGoal').disabled=!me.name;
-  $('acctText').textContent=me.name?`${me.provider} 계정 · ${me.name}`:'로그인 전';
+  $('acctText').textContent=me.name?(me.provider?`${me.provider} 계정 · ${me.name}`:`닉네임 · ${me.name}`):(LOGIN_ENABLED?'로그인 전':'입장 전');
+  $('btnLogout').textContent=LOGIN_ENABLED?'로그아웃':'닉네임 바꾸기';
   $('btnLogout').hidden=!me.name;
   const demo=$('demo').checked;
   $('myNote').innerHTML=st==='study'?(demo&&!me.prompt?`다음 확인까지 <span class="nextcheck">${ms_(me.next)}</span>`:'공부 시간은 확인에 응답할 때마다 인증돼요.')
     :st==='break'?'휴식 중에는 시간이 쌓이지 않아요.':st==='drowsy'?'졸음 상태에서는 시간이 쌓이지 않아요.'
-    :st==='out'?(me.name?'입장하기를 누르면 라운지에 내 캐릭터가 나타나요.':'로그인하면 라운지에 내 캐릭터가 나타나요.')
+    :st==='out'?(me.name?'입장하기를 누르면 라운지에 내 캐릭터가 나타나요.':(LOGIN_ENABLED?'로그인하면 라운지에 내 캐릭터가 나타나요.':'닉네임을 정하면 라운지에 내 캐릭터가 나타나요.'))
     :'바닥을 누르면 걸어가고, 빈자리를 누르면 앉아요. 다른 자리를 누르면 응원을 보낼 수 있어요.';
   $('drowsyBar').hidden=st!=='drowsy';
   $('drowsyLeft').textContent=ms_(me.drowsy);
@@ -249,7 +250,7 @@ const pop=$('pop');
 function closePop(){pop.hidden=true}
 function onSeat(i,el,e){
   e.stopPropagation();const u=seats[i];
-  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 로그인해 주세요');return}
+  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 닉네임을 정해 주세요');return}
   if(!u){moveMe(null,i);return}
   if(u.isMe){closePop();return}
   if(u.arriving)return;
@@ -342,11 +343,16 @@ function buildPick(){
   box.innerHTML=Object.keys(Skin.animals||{}).map(k=>`<button type="button" data-a="${k}" aria-pressed="${k===me.animal}"><canvas width="22" height="25"></canvas>${ANIMALS[k].ko}</button>`).join('');
   box.querySelectorAll('button').forEach(b=>{Skin.drawPreview&&Skin.drawPreview(b.querySelector('canvas'),b.dataset.a);b.onclick=()=>{me.animal=b.dataset.a;box.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',o===b))}});
 }
+// 카카오·구글 로그인은 정식 런칭 때 켜요. 지금은 처음 들어오면 바로 닉네임 입력.
+const LOGIN_ENABLED=false;
 const ACC='pixel-library-account';
 function loadAcc(){try{return JSON.parse(localStorage.getItem(ACC)||'null')}catch(e){return null}}
 function saveAcc(){try{localStorage.setItem(ACC,JSON.stringify({name:me.name,goal:me.goal,provider:me.provider,animal:me.animal}))}catch(e){}}
 function clearAcc(){try{localStorage.removeItem(ACC)}catch(e){}}
-function showLogin(){$('entry').hidden=false;$('stepLogin').hidden=false;$('stepProfile').hidden=true;setTimeout(()=>document.querySelector('.login').focus(),50)}
+function showLogin(){$('entry').hidden=false;
+  if(!LOGIN_ENABLED){me.provider='';$('stepLogin').hidden=true;$('stepProfile').hidden=false;$('profTitle').textContent='연화에 오신 걸 환영해요';
+    $('provMsg').textContent='열람실에서 쓸 닉네임을 정해주세요. 다음부터는 이 닉네임으로 바로 들어와요.';setTimeout(()=>$('nick').focus(),50);return}
+  $('stepLogin').hidden=false;$('stepProfile').hidden=true;setTimeout(()=>document.querySelector('.login').focus(),50)}
 document.querySelectorAll('.login').forEach(b=>b.onclick=()=>{
   me.provider=b.dataset.p;$('provMsg').textContent=`${me.provider} 계정으로 로그인했어요. 열람실에서 쓸 닉네임을 정해주세요.`;
   $('stepLogin').hidden=true;$('stepProfile').hidden=false;$('nick').focus();
@@ -527,6 +533,6 @@ setInterval(()=>{if(deskOn&&me.state==='study'){$('deskClock').textContent=deskT
 setInterval(simStep,4500);
 setTimeout(joinSim,6000);setInterval(joinSim,30000);
 const acc=loadAcc();
-if(acc&&acc.name){me.animal=acc.animal||'cat';me.name=acc.name;me.goal=acc.goal||'';me.provider=acc.provider||'카카오';renderMe();toast(`${me.name} 님, 어서 오세요!`);openRules(enterRoom)}
+if(acc&&acc.name){me.animal=acc.animal||'cat';me.name=acc.name;me.goal=acc.goal||'';me.provider=LOGIN_ENABLED?(acc.provider||'카카오'):'';renderMe();toast(`${me.name} 님, 어서 오세요!`);openRules(enterRoom)}
 else showLogin();
 }
