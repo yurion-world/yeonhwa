@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>고요의 대화</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
+<!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
+<link rel="stylesheet" href="skins/cozy.css">
+<style>
+/* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
+   IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
+   PICTURE: 원목 열람실 탑뷰가 화면 높이를 꽉 채우고, 폭에 맞춰 방이 넓어져요
+   COLOUR and TYPE: 원목·파스텔 라벤더, 보라 외곽선 / Do Hyeon, Gowun Dodum, VT323 숫자
+   LAYOUT: 얇은 상단 바 · 풀스크린 맵 · 하단 HUD 바 */
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--frame);color:var(--ink);font:15px/1.5 var(--f-body);overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+
+/* 상단 바 */
+.bar{flex:none;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper);border-bottom:3px solid var(--ink);
+  padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px))}
+.bar h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1}
+.chip{font-family:var(--f-display);font-size:13px;background:var(--accent);color:#fff;padding:1px 8px}
+.count{font-family:var(--f-display);font-size:17px;margin-left:auto}
+.count b{color:var(--accent);font-weight:400}
+.tool{position:relative;display:flex;align-items:center;gap:4px;min-height:40px;background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:3px 10px 3px 6px;font-family:var(--f-display);font-size:16px}
+.tool:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.tool svg{display:block}
+.badge{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;padding:0 5px;background:#ff6f91;color:#fff;border:2px solid var(--ink);font:400 14px/18px var(--f-display);text-align:center}
+.clock{font-family:var(--f-digit);font-size:28px;line-height:1;background:var(--ink);color:#fff;padding:3px 10px 1px;font-variant-numeric:tabular-nums}
+
+/* 맵 */
+.stage{flex:1;position:relative;overflow:auto;display:flex;
+}
+.map{position:relative;flex:none;margin:auto}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+.tag-label{position:absolute;transform:translate(-50%,-50%);font-family:var(--f-display);font-size:14px;color:#ffe9c2;background:var(--ink);padding:1px 8px;white-space:nowrap;pointer-events:none}
+.seat{position:absolute;background:transparent;border:2px solid transparent;padding:0}
+.seat:hover{border-color:rgba(122,92,201,.55)}
+.seat.pick{border:2px dashed rgba(122,92,201,.7)}
+.seat.me{border:2px solid var(--accent);background:rgba(255,226,150,.18)}
+.nt{position:absolute;top:100%;left:50%;transform:translate(-50%,3px);display:flex;align-items:center;gap:5px;background:var(--paper);border:2px solid var(--ink);padding:0 7px;font-size:13px;line-height:20px;white-space:nowrap;max-width:150px}
+.nt .n{overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.nt .t{font-family:var(--f-digit);font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seat.me .nt{background:var(--accent);color:#fff}
+.seat.me .nt .t{color:#e6dcff}
+.seat.empty .nt{color:var(--muted);border-color:var(--line-2);border-style:dashed}
+.seat.bottom .nt{top:100%;bottom:auto;transform:translate(-50%,1px)}
+.catbub{position:absolute;transform:translate(-50%,-100%);background:var(--paper);border:2px solid var(--ink);font-family:var(--f-display);font-size:15px;line-height:1.2;padding:1px 8px;white-space:nowrap;pointer-events:none;z-index:4;animation:pop .25s steps(3)}
+.deskview{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;overflow:hidden}
+.deskbox{position:relative;flex:none}
+.deskbox canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.dgoal{position:absolute;transform:translate(-50%,-50%) rotate(-3deg);font-family:var(--f-display);font-size:clamp(12px,1.6vw,22px);color:#5a3a20;max-width:9.5%;text-align:center;line-height:1.1;word-break:keep-all;pointer-events:none}
+.dclock{position:absolute;transform:translate(-50%,-50%);font-family:var(--f-digit);font-size:clamp(11px,1.9vw,30px);color:#cdb8ff;white-space:nowrap;pointer-events:none}
+.dstate{position:absolute;transform:translate(-50%,-50%);font-family:var(--f-display);font-size:clamp(12px,1.4vw,18px);padding:1px 10px;border:2px solid var(--ink);background:var(--paper)}
+.dstate.study{color:var(--ok)}.dstate.break{color:var(--rest)}.dstate.drowsy{color:var(--warn)}
+.dstate{top:64px!important;left:12px!important;transform:none!important}
+.dz{position:absolute;left:52%;top:40%;width:80px;height:80px}
+.dz i{position:absolute;left:0;bottom:0;font:400 54px/1 var(--f-digit);font-style:normal;color:#fff;opacity:0;text-shadow:3px 0 #1e1418,-3px 0 #1e1418,0 3px #1e1418,0 -3px #1e1418,3px 3px #1e1418,-3px -3px #1e1418,3px -3px #1e1418,-3px 3px #1e1418;animation:zup 2.4s ease-out infinite}
+.dz i:nth-child(2){animation-delay:.8s;font-size:44px}.dz i:nth-child(3){animation-delay:1.6s;font-size:34px}
+.dbtns{position:absolute;left:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.dbtns .btn{min-height:40px;padding:4px 14px;font-size:16px}
+.dialog.wide{width:min(820px,100%)}
+.rhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.rhead h3{margin:0}.rhead .btn{margin:0;min-height:38px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:12px}
+.rcard{border:2px solid var(--ink);background:var(--sheet);padding:12px;display:flex;flex-direction:column;gap:4px}
+.rcard.week,.rcard.garden{grid-column:1/-1}
+@media (min-width:720px){.rcard.week{grid-column:1/2}.rcard.garden{grid-column:2/3;grid-row:2/3}}
+.rbig{font-family:var(--f-display);font-size:34px;line-height:1.1;color:var(--accent)}
+.rbig small{font-size:18px;margin-left:2px}
+.rstats{list-style:none;margin:2px 0 8px;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.rstats li{font-size:13px;background:var(--paper);border:1.5px solid var(--line-2);padding:1px 8px}
+.rstats b{color:var(--ink)}
+.rgoals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.rgoals li{display:flex;align-items:center;gap:6px}.rgoals li span{width:8px;height:8px;background:var(--accent);flex:none}.rgoals em{font-style:normal;margin-left:auto;font-family:var(--f-digit);font-size:17px;color:var(--muted)}
+.rcard.streak .rbig{font-size:46px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:130px;align-items:end;margin-top:6px}
+.wbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.wbar i{display:block;width:70%;min-height:2px;background:#cdb8f5;border:2px solid var(--ink);border-bottom-width:2px}
+.wbar.now i{background:var(--lamp)}.wbar.future i{opacity:.3}
+.wbar .v{font-family:var(--f-digit);font-size:15px;color:var(--muted);line-height:1}
+.wbar .d{font-size:13px}.wbar.now .d{font-weight:700;color:var(--accent)}
+.gdays,.gcells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.gdays span{font-size:12px;text-align:center;color:var(--muted)}
+.gc{aspect-ratio:1;max-width:100%;background:#f6e6cf;border:1.5px solid #e2c8a4;display:flex;align-items:center;justify-content:center}
+.gc canvas{width:86%;height:86%;image-rendering:pixelated}
+.gc.now{border:2px solid var(--accent)}.gc.future{opacity:.35}
+#rSample{margin:10px 0 0}
+@media (max-width:600px){.rgrid{grid-template-columns:1fr}.rcard.week,.rcard.garden{grid-column:auto;grid-row:auto}}
+.bar h1 .hanja{font-size:.62em;color:var(--muted);letter-spacing:.02em;vertical-align:.12em}
+.no{position:absolute;top:1px;left:3px;font-family:var(--f-digit);font-size:14px;color:var(--muted);line-height:1}
+.seat.bottom .no{top:auto;bottom:1px}
+.nt{display:grid!important;grid-template-columns:auto auto;column-gap:6px;align-items:center;justify-items:start;width:max-content;max-width:170px}
+.nt .n{max-width:100px}
+.nt .g{grid-column:1/-1;max-width:100%;font-size:12px;font-weight:400;line-height:15px;padding-bottom:2px;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:-2px}
+.nt .g:empty{display:none}
+.seat.me .nt .g{color:#efe8ff}
+.nt{display:flex!important;flex-direction:column;align-items:stretch;padding:0!important;gap:0!important;max-width:150px}
+.nt .n{padding:0 7px;text-align:center;max-width:none}
+.nt .t{display:block;background:var(--ink);color:var(--paper)!important;text-align:center;padding:0 7px;line-height:18px;font-size:16px}
+.nt .t:empty{display:none}
+.nt .t.rest{font-family:var(--f-display);font-size:13px;font-weight:400}
+.seat.me .nt .t{background:#fff;color:var(--accent)!important}
+.metag{background:#5f8a4a!important;transform:translate(-50%,0)!important}
+.seat.me .nt{background:#5f8a4a!important;border-color:var(--ink)}
+.seat.me .nt .t{color:#5f8a4a!important}
+.seat.me{border-color:#5f8a4a!important;background:rgba(95,138,74,.14)!important}
+#btnMusic{position:fixed;top:64px;right:12px;z-index:6;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:rgba(255,250,245,.85);border:0;border-radius:4px;padding:0;cursor:pointer}
+#btnMusic:hover{background:#fff}
+#btnMusic .mute{display:none}#btnMusic.off .mute{display:inline}#btnMusic.off .wave{display:none}
+.metag b{display:block}.metag small{display:block;font-size:12px;font-weight:400;line-height:14px;padding-bottom:2px;color:#efe8ff;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.metag{text-align:center;position:absolute;transform:translate(-50%,-100%);background:var(--accent);color:#fff;border:2px solid var(--ink);font-size:13px;font-weight:700;line-height:20px;padding:0 7px;white-space:nowrap;pointer-events:none}
+/* 픽셀 채팅 말풍선: 흰 바탕, 3px 검정 테두리(모서리 한 칸 깎임), 아래쪽 라벤더 음영, 직각으로 떨어지는 꼬리 */
+.bubble{position:absolute;left:50%;top:-21px;transform:translate(-50%,-100%);background:#fff;color:#1e1418;font-family:var(--f-display);font-size:14px;font-weight:400;line-height:1.25;padding:8px 18px 12px;min-width:44px;text-align:center;white-space:nowrap;pointer-events:none;z-index:3;
+  box-shadow:inset 0 -3px 0 #b3b4ec,inset 0 -6px 0 #e0e1ff,0 -3px 0 #1e1418,0 3px 0 #1e1418,-3px 0 0 #1e1418,3px 0 0 #1e1418;animation:pop .25s steps(3)}
+.bubble::before{content:"";position:absolute;top:100%;left:calc(50% - 8px);width:15px;height:15px;background:#1e1418;
+  clip-path:polygon(0 0,100% 0,100% 20%,80% 20%,80% 40%,60% 40%,60% 60%,40% 60%,40% 80%,20% 80%,20% 100%,0 100%)}
+.bubble::after{content:"";position:absolute;top:100%;left:calc(50% - 5px);width:9px;height:9px;background:#b3b4ec;
+  clip-path:polygon(0 0,100% 0,100% 33.34%,66.67% 33.34%,66.67% 66.67%,33.34% 66.67%,33.34% 100%,0 100%)}
+.seat.bottom .bubble{top:-21px}
+.metag .bubble{top:calc(-21px - var(--zs,3)*26px)}
+.bubble.z{background:none;box-shadow:none;padding:0;width:60px;height:60px;top:8px;left:60%;transform:none;animation:none}
+.bubble.z i{position:absolute;left:0;bottom:0;font:400 32px/1 var(--f-digit);font-style:normal;color:#fff;opacity:0;-webkit-text-stroke:0;text-shadow:2px 0 #1e1418,-2px 0 #1e1418,0 2px #1e1418,0 -2px #1e1418,2px 2px #1e1418,-2px -2px #1e1418,2px -2px #1e1418,-2px 2px #1e1418;animation:zup 2.4s ease-out infinite}
+.bubble.z i:nth-child(2){animation-delay:.8s;font-size:26px}
+.bubble.z i:nth-child(3){animation-delay:1.6s;font-size:21px}
+.seat.bottom .bubble.z{top:34px;left:60%}
+.bubble.z::after{display:none}
+@keyframes pop{from{transform:translate(-50%,-70%);opacity:0}}
+/* 졸음 Zzz 글자: 장면 배율(--zs)에 맞춰 크기, 0.3초마다 툭툭 올라가다 사라짐 */
+.zz{position:absolute;width:0;height:0;pointer-events:none;z-index:3}
+.zz i{position:absolute;left:0;bottom:0;transform-origin:left bottom;font:600 calc(var(--zs,3)*4.67px)/1 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-style:normal;color:#fff;
+  text-shadow:2px 0px #1e1418,-2px 0px #1e1418,0px 2px #1e1418,0px -2px #1e1418,2px 2px #1e1418,-2px -2px #1e1418,2px -2px #1e1418,-2px 2px #1e1418,2px 1px #1e1418,1px 2px #1e1418,-2px 1px #1e1418,-1px 2px #1e1418,2px -1px #1e1418,1px -2px #1e1418,-2px -1px #1e1418,-1px -2px #1e1418;
+  opacity:0;animation:zst var(--zdur,1.8s) var(--zd,0s) infinite}
+.zz i:nth-child(2){animation-delay:var(--zd2,-.9s);margin-left:.35em}
+@keyframes zst{
+  0%{opacity:1;transform:translate(0,0) scale(1);animation-timing-function:steps(1,end)}
+  16.6%{opacity:1;transform:translate(.1em,-.35em) scale(1.035);animation-timing-function:steps(1,end)}
+  33.3%{opacity:1;transform:translate(.2em,-.7em) scale(1.07);animation-timing-function:steps(1,end)}
+  50%{opacity:1;transform:translate(.3em,-1.05em) scale(1.105);animation-timing-function:steps(1,end)}
+  66.6%{opacity:1;transform:translate(.4em,-1.4em) scale(1.143);animation-timing-function:steps(1,end)}
+  83.3%{opacity:0;transform:translate(.4em,-1.4em) scale(1.143)}
+  100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.zz i{opacity:1}.zz i:nth-child(2){transform:translate(.3em,-.9em)}}
+@keyframes zup{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(22px,-40px) scale(1.15)}}
+
+/* 하단 HUD */
+.hud{flex:none;display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;background:var(--paper);border-top:3px solid var(--ink);
+  padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.hud .grp{display:flex;align-items:center;gap:8px}
+.label{font-size:13px;color:var(--muted)}
+.bigtime{font-family:var(--f-digit);font-size:40px;line-height:.9;color:var(--accent);font-variant-numeric:tabular-nums}
+.pill{font-family:var(--f-display);font-size:15px;padding:1px 8px;border:2px solid currentColor;white-space:nowrap}
+.pill.study{color:var(--ok)}.pill.break,.pill.lounge{color:var(--rest)}.pill.drowsy{color:var(--warn)}.pill.empty{color:var(--muted)}
+.small{font-size:13px;color:var(--muted)}
+.goal{display:flex;align-items:center;gap:6px;background:var(--accent-soft);border:2px solid var(--line);padding:3px 4px 3px 10px}
+#goalText{font-family:var(--f-display);font-size:18px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{flex:none;min-height:34px;background:var(--paper);border:2px solid var(--accent);color:var(--accent);font-family:var(--f-display);font-size:14px;padding:1px 9px}
+.iconbtn:disabled{opacity:.4;cursor:not-allowed}
+.goalform{display:flex;gap:6px}
+.goalform input{width:170px;background:var(--paper);border:2px solid var(--accent);color:var(--ink);padding:5px 8px;font:inherit;font-size:16px}
+.btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);padding:6px 16px;font-family:var(--f-display);font-size:17px;box-shadow:3px 3px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn.primary{background:var(--lamp);color:var(--lamp-ink)}
+.btn.ghost{border-color:var(--line-2);color:var(--muted);box-shadow:3px 3px 0 var(--line-2)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.hud .tip{flex:1 1 220px;font-size:14px;color:var(--muted)}
+.acct{display:flex;align-items:center;gap:8px;margin-left:auto}
+.linkbtn{background:none;border:none;padding:6px 0;color:var(--muted);text-decoration:underline;font-size:13px}
+.nextcheck{font-family:var(--f-digit);font-size:20px;color:var(--rest)}
+
+/* 팝업 */
+.overlay{position:fixed;inset:0;background:rgba(40,24,34,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.dialog{background:var(--paper);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:22px;width:min(440px,100%);max-height:calc(100% - 20px);overflow:auto}
+.dialog h3{margin:0 0 6px;font-family:var(--f-display);font-weight:400;font-size:27px;line-height:1.2}
+.dialog p{margin:0 0 14px;color:var(--muted)}
+.dialog .btn{margin-top:10px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field input{background:var(--sheet);border:2px solid var(--line-2);color:var(--ink);padding:10px;font:inherit;font-size:16px}
+.field input:focus{border-color:var(--accent);outline:none}
+.err{color:var(--warn);font-size:13px}
+.logins{display:flex;flex-direction:column;gap:10px}
+.login{min-height:46px;padding:10px 14px;font-family:var(--f-display);font-size:17px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.login.kakao{background:#fee500;color:#191600}
+.login.google{background:var(--paper);color:var(--ink)}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick button{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--sheet);border:2px solid var(--line);padding:6px 2px 4px;font-family:var(--f-display);font-size:13px}
+.pick button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.pick canvas{width:44px;height:auto;image-rendering:pixelated}
+.rules{margin:0 0 4px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rules li{display:grid;grid-template-columns:78px 1fr;gap:10px;font-size:14px;align-items:baseline}
+.rules .k{font-family:var(--f-digit);font-size:20px;color:var(--accent);line-height:1}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 8px;padding-top:12px;border-top:2px dashed var(--line);cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.log{margin:4px 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;max-height:50vh;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:8px}
+.log .t{font-family:var(--f-digit);color:var(--muted);font-size:16px}
+.count-down{font-family:var(--f-digit);font-size:66px;line-height:1;color:var(--warn);font-variant-numeric:tabular-nums;margin:6px 0 14px}
+.drowsybar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--warn);color:#fff;
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.drowsybar .in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:var(--f-display);font-size:18px}
+.drowsybar .d{font-family:var(--f-digit);font-size:28px}
+.drowsybar .btn{border-color:#fff;box-shadow:3px 3px 0 #8f2a1b;margin:0;color:var(--ink);background:#fff}
+.pop{position:fixed;z-index:12;background:var(--paper);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px;display:flex;flex-direction:column;gap:6px;width:190px}
+.pop .who{font-family:var(--f-display);font-size:15px}
+.pop button{text-align:left;min-height:40px;border:2px solid var(--line);background:var(--sheet);padding:5px 9px;font-family:var(--f-display);font-size:15px}
+.pop button:hover{border-color:var(--accent)}
+.toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;font-family:var(--f-display);font-size:16px;padding:8px 14px;box-shadow:4px 4px 0 rgba(0,0,0,.25);max-width:calc(100% - 32px);pointer-events:none}
+@media (max-width:640px){.count,.chip{display:none}.bar{gap:8px;flex-wrap:nowrap}.bar h1{font-size:19px;margin-right:auto}.tool span{display:none}.tool{padding:3px 6px}.clock{font-size:22px}.hud{gap:6px 10px}.bigtime{font-size:28px}.hud .tip{display:none}.goal{padding:2px 3px 2px 8px}#goalText{font-size:16px;max-width:120px}.btn{min-height:40px;padding:4px 12px;font-size:16px}.acct{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bubble.z i{opacity:1}.bubble.z i:nth-child(2){left:12px;bottom:16px}.bubble.z i:nth-child(3){left:22px;bottom:30px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>연화 <span class="hanja">[連話]</span></h1><span class="chip">베타</span>
+  <span class="count">지금 <b id="studyCount">0</b>명 공부 중 · 좌석 <span id="seatCount">0</span>/12</span>
+  <button type="button" class="tool" id="btnRules" aria-label="열람실 규칙 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="14" height="11" fill="#4a3040"/><rect x="2" y="4" width="5" height="9" fill="#fffaf5"/><rect x="9" y="4" width="5" height="9" fill="#fffaf5"/><rect x="7" y="4" width="2" height="10" fill="#7a5cc9"/><rect x="3" y="6" width="3" height="1" fill="#c6b2e0"/><rect x="3" y="8" width="3" height="1" fill="#c6b2e0"/><rect x="3" y="10" width="2" height="1" fill="#c6b2e0"/><rect x="10" y="6" width="3" height="1" fill="#c6b2e0"/><rect x="10" y="8" width="3" height="1" fill="#c6b2e0"/><rect x="11" y="1" width="2" height="5" fill="#ff8fb0"/></svg><span>규칙</span></button>
+  <button type="button" class="tool" id="btnRec" aria-label="나의 공부 기록 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="1" width="11" height="14" fill="#4a3040"/><rect x="4" y="2" width="9" height="12" fill="#fffaf5"/><rect x="3" y="1" width="2" height="14" fill="#7a5cc9"/><rect x="6" y="9" width="1" height="3" fill="#8fd17e"/><rect x="8" y="7" width="1" height="5" fill="#ff9fbb"/><rect x="10" y="5" width="1" height="7" fill="#ffd27a"/><rect x="6" y="4" width="5" height="1" fill="#c6b2e0"/></svg><span>기록</span></button>
+  <button type="button" class="tool" id="btnCheers" aria-label="받은 응원 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="14" height="10" fill="#4a3040"/><rect x="2" y="4" width="12" height="8" fill="#fffaf5"/><rect x="5" y="6" width="2" height="1" fill="#ff8fb0"/><rect x="9" y="6" width="2" height="1" fill="#ff8fb0"/><rect x="4" y="7" width="8" height="2" fill="#ff8fb0"/><rect x="5" y="9" width="6" height="1" fill="#ff8fb0"/><rect x="6" y="10" width="4" height="1" fill="#ff8fb0"/><rect x="5" y="7" width="1" height="1" fill="#ffd0de"/></svg><span>응원</span><b class="badge" id="badge" hidden>0</b></button>
+  <span class="clock" id="clock">00:00</span>
+</header>
+
+<button type="button" id="btnMusic" aria-pressed="false" aria-label="배경음악 켜기" title="배경음악"><svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
+  <rect x="1" y="6" width="3" height="4" fill="#4a3040"/><rect x="4" y="5" width="1" height="6" fill="#4a3040"/><rect x="5" y="4" width="1" height="8" fill="#4a3040"/><rect x="6" y="3" width="1" height="10" fill="#4a3040"/><rect x="7" y="2" width="1" height="12" fill="#4a3040"/>
+  <g class="wave"><rect x="9" y="6" width="1" height="4" fill="#4a3040"/><rect x="11" y="4" width="1" height="2" fill="#4a3040"/><rect x="12" y="6" width="1" height="4" fill="#4a3040"/><rect x="11" y="10" width="1" height="2" fill="#4a3040"/></g>
+  <g class="mute"><rect x="10" y="5" width="1" height="1" fill="#e0505a"/><rect x="11" y="6" width="1" height="1" fill="#e0505a"/><rect x="12" y="7" width="1" height="2" fill="#e0505a"/><rect x="13" y="9" width="1" height="1" fill="#e0505a"/><rect x="14" y="10" width="1" height="1" fill="#e0505a"/><rect x="14" y="5" width="1" height="1" fill="#e0505a"/><rect x="13" y="6" width="1" height="1" fill="#e0505a"/><rect x="11" y="9" width="1" height="1" fill="#e0505a"/><rect x="10" y="10" width="1" height="1" fill="#e0505a"/></g>
+</svg><span hidden>음악</span></button>
+<main class="stage" id="stage" aria-label="열람실 지도">
+  <div class="map" id="map">
+    <canvas id="room" width="640" height="464" aria-hidden="true"></canvas>
+    <span class="tag-label" id="loungeLabel" style="left:50%;top:58.5%">고양이 라운지</span>
+    <span class="metag" id="meTag" hidden></span>
+  </div>
+  <div class="deskview" id="deskView" hidden>
+    <div class="deskbox" id="deskBox">
+      <canvas id="deskCv" width="240" height="135" aria-label="내 책상"></canvas>
+      <span class="dgoal" id="deskGoal" style="left:93.3%;top:22.5%"></span>
+      <span class="dclock" id="deskClock" style="left:76.7%;top:65.5%">00:00:00</span>
+            <span class="dz" id="deskZ" hidden><i>Z</i><i>z</i><i>z</i></span>
+      <div class="dbtns">
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="hud" aria-label="내 상태">
+  <div class="grp"><span class="pill empty" id="myPill">입장 전</span><span class="bigtime" id="myTime">00:00:00</span></div>
+  <div class="goal" id="goalView"><span class="label">오늘</span><span id="goalText">-</span><button type="button" class="iconbtn" id="btnGoal" aria-label="오늘 공부할 것 바꾸기" disabled>✎ 바꾸기</button></div>
+  <form class="goalform" id="goalForm" hidden><input id="goalInput" maxlength="14" aria-label="오늘 공부할 것" autocomplete="off"><button class="btn primary" type="submit" style="min-height:36px;padding:2px 12px">저장</button></form>
+  <div class="grp">
+    <button class="btn primary" id="btnMain" disabled>휴식하기</button>
+    <button class="btn ghost" id="btnLeave" disabled>퇴실</button>
+  </div>
+  <span class="tip" id="myNote">로그인하면 라운지에 내 캐릭터가 나타나요.</span>
+  <div class="acct"><span class="small" id="acctText">로그인 전</span><button type="button" class="linkbtn" id="btnLogout" hidden>로그아웃</button></div>
+</footer>
+
+<div class="overlay" id="entry" hidden>
+  <div class="dialog" id="stepLogin">
+    <h3>연화에 오신 걸 환영해요</h3>
+    <p>처음 한 번만 로그인하면, 다음부터는 정한 닉네임으로 바로 들어와요.</p>
+    <div class="logins">
+      <button type="button" class="login kakao" data-p="카카오">카카오로 시작하기</button>
+      <button type="button" class="login google" data-p="구글">구글로 시작하기</button>
+    </div>
+    <p class="small" style="margin:12px 0 0">시연용 화면이라 버튼을 누르면 로그인된 것으로 처리돼요. 실제 로그인은 서버를 연결할 때 붙여요.</p>
+  </div>
+  <form class="dialog" id="stepProfile" hidden>
+    <h3>프로필 만들기</h3>
+    <p id="provMsg">열람실에서 쓸 닉네임을 정해주세요.</p>
+    <div class="field"><label class="label" for="nick">닉네임</label><input id="nick" maxlength="10" required placeholder="예: 새벽형인간" autocomplete="off"><span class="err" id="nickErr" hidden></span></div>
+    <div class="field"><label class="label" for="goal">오늘 공부할 것</label><input id="goal" maxlength="14" placeholder="예: 토익 LC" autocomplete="off"><span class="small">나중에 언제든 바꿀 수 있어요.</span></div>
+    <button class="btn primary" type="submit">저장하고 입장하기</button>
+  </form>
+</div>
+
+<div class="overlay" id="rules" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="rulesTitle">
+    <h3 id="rulesTitle">열람실 규칙</h3>
+    <ul class="rules">
+      <li><span class="k">이동</span><span>바닥을 누르면 캐릭터가 그곳으로 걸어가요. 빈자리를 누르면 걸어가서 앉고, 앉아 있을 때 다른 빈자리를 누르면 자리를 옮겨요.</span></li>
+      <li><span class="k">2:00:00</span><span>공부 중이면 2시간마다 “아직 공부 중인가요?”를 물어봐요.</span></li>
+      <li><span class="k">0:03:00</span><span>3분 안에 답하지 않으면 졸음 상태가 되고, 그동안의 시간은 기록되지 않아요.</span></li>
+      <li><span class="k">0:30:00</span><span>졸음 상태가 30분 이어지면 자동으로 퇴실돼요.</span></li>
+      <li><span class="k">휴식</span><span>원할 때 자유롭게 쉬어요. 휴식 중이거나 라운지에 서 있을 때는 시간이 쌓이지 않아요.</span></li>
+    </ul>
+    <label class="switch" for="demo" hidden><!-- 시연 모드: 요청 시 hidden 제거 + app.js cfg=CFG.demo -->
+      <span><b style="font-family:var(--f-display);font-weight:400;font-size:17px">시연 모드</b><br><span class="small">2시간→15초, 3분→8초, 30분→15초로 줄여서 바로 확인해볼 수 있어요.</span></span>
+      <input type="checkbox" id="demo">
+    </label>
+    <p class="small">함께 있는 이용자들은 화면 시연을 위한 예시예요. 규칙은 위쪽 책 아이콘을 누르면 언제든 다시 볼 수 있어요.</p>
+    <button class="btn primary" id="btnRulesOk">확인했어요</button>
+  </div>
+</div>
+
+<div class="overlay" id="cheers" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="cheersTitle">
+    <h3 id="cheersTitle">받은 응원</h3>
+    <ul class="log" id="log"><li class="small">아직 받은 응원이 없어요.</li></ul>
+    <p class="small">오늘 받은 응원 중 최근 10개를 보여줘요.</p>
+    <button class="btn primary" id="btnCheersOk">닫기</button>
+  </div>
+</div>
+
+<div class="overlay" id="records" hidden>
+  <div class="dialog wide" role="dialog" aria-labelledby="recTitle">
+    <div class="rhead"><h3 id="recTitle">나의 공부 기록</h3><button type="button" class="btn ghost" id="btnRecOk">닫기</button></div>
+    <div class="rgrid">
+      <section class="rcard today"><span class="label">오늘 인증 집중 시간</span><div class="rbig" id="rToday">0분</div><ul class="rstats" id="rStats"></ul><span class="label">오늘 공부한 내용</span><ul class="rgoals" id="rGoals"></ul></section>
+      <section class="rcard streak"><span class="label">연속 공부</span><div class="rbig"><span id="rStreak">0</span><small>일</small></div><span class="small" id="rBest">최장 0일</span><p class="small">하루 1분 이상 인증하면 이어져요.</p></section>
+      <section class="rcard week"><span class="label">최근 7일 (시간)</span><div class="bars" id="rWeek"></div><p class="small" id="rWeekNote"></p></section>
+      <section class="rcard garden"><span class="label">공부 정원 · 최근 4주</span><div class="gdays"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div><div class="gcells" id="rGarden"></div>
+        <p class="small">공부한 날마다 화분이 자라요. 1시간 미만 새싹 · 3시간 미만 잎 · 5시간 미만 꽃봉오리 · 5시간 이상 꽃</p></section>
+    </div>
+    <p class="small" id="rSample">지난 기록은 화면을 보여주기 위한 예시예요. 오늘 기록부터는 실제로 쌓여요.</p>
+  </div>
+</div>
+
+<div class="overlay" id="summary" hidden>
+  <div class="dialog" role="dialog" aria-labelledby="sumTitle">
+    <h3 id="sumTitle">오늘도 수고했어요</h3>
+    <span class="label">오늘 인증 집중 시간</span>
+    <div class="rbig" id="sumTime">0분</div>
+    <p id="sumStreak" style="color:var(--accent);font-family:var(--f-display);font-size:18px">0일 연속 공부 중</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" id="sumRec">기록 보기</button>
+      <button class="btn ghost" id="sumClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="check" hidden>
+  <div class="dialog" role="alertdialog" aria-labelledby="checkTitle">
+    <h3 id="checkTitle">아직 공부 중인가요?</h3>
+    <p>시간 안에 눌러야 지금까지의 시간이 인증돼요. 응답이 없으면 졸음 상태로 바뀌어요.</p>
+    <div class="count-down" id="checkLeft">03:00</div>
+    <button class="btn primary" id="btnConfirm">네, 공부 중이에요</button>
+  </div>
+</div>
+
+<div class="overlay" id="kicked" hidden>
+  <div class="dialog">
+    <h3>자리에서 퇴실되었어요</h3>
+    <p id="kickedMsg">졸음 상태가 오래 이어져 자리를 비웠어요.</p>
+    <button class="btn primary" id="btnReenter">다시 입장하기</button>
+  </div>
+</div>
+
+<div class="drowsybar" id="drowsyBar" hidden>
+  <div class="in">
+    <span>Zzz… 졸고 계신가요? <span class="d" id="drowsyLeft">30:00</span> 후 자동 퇴실</span>
+    <button class="btn" id="btnWake">일어났어요</button>
+  </div>
+</div>
+<div class="pop" id="pop" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script src="skins/cozy.js"></script>
+<script src="app.js"></script>
+<script src="music.js"></script>
+</body>
+</html>

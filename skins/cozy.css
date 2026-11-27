@@ -1,0 +1,17 @@
+/* 연화 스킨: 코지 픽셀 (2차 시안) — 색과 글꼴 */
+:root{
+  color-scheme:light;
+  --frame:#3f4a3a; --frame-2:#36402f; --paper:#fffaf5; --sheet:#fbf4ff; --line:#e2d4ef; --line-2:#c6b2e0;
+  --ink:#4a3040; --muted:#7c6578; --accent:#7a5cc9; --accent-soft:#efe8fb;
+  --lamp:#ffc24a; --lamp-ink:#4a2e00; --warn:#d65a43; --ok:#4f9a4b; --rest:#5f86c9;
+  --f-display:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-digit:"VT323",ui-monospace,"SFMono-Regular",monospace;
+}
+/* 지도 바깥 테두리 */
+.stage{background:repeating-linear-gradient(90deg,var(--frame) 0 22px,var(--frame-2) 22px 24px)}
+/* 1인칭 책상 화면 바깥 */
+.deskview{background:#dcebe4}
+/* 오두막 책상: 빈티지 호박색 타이머 글씨 */
+#deskClock{color:#fff3c0;text-shadow:0 0 6px rgba(255,220,120,.5);font-size:calc(var(--zs,5)*5.6px)}
+#deskGoal{display:none!important}
