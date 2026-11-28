@@ -686,24 +686,42 @@ function deskPlant(px,py,kind,pot){
 /* ---------- 1인칭 책상: 밝은 원목 오두막 ---------- */
 let lampOn=true;try{lampOn=localStorage.getItem('yeonhwa-lamp')!=='off'}catch(e){}
 const LAMP={x0:188,y0:70,x1:214,y1:104};
-function lampHit(a,b){return a>=LAMP.x0&&a<=LAMP.x1&&b>=LAMP.y0&&b<=LAMP.y1}
+function lampHit(a,b){if(OFF){a-=OFF.lamp[0];b-=OFF.lamp[1]}return a>=LAMP.x0&&a<=LAMP.x1&&b>=LAMP.y0&&b<=LAMP.y1}
 function deskClick(a,b){if(!lampHit(a,b))return false;lampOn=!lampOn;try{localStorage.setItem('yeonhwa-lamp',lampOn?'on':'off')}catch(e){}return true}
 const DO='#5a321c'; // 따뜻한 짙은 갈색 테두리
 // 화면 비율에 맞춰 책상 장면을 옆·위로 넓혀서 꽉 채움 (픽셀은 정수 배율 유지)
 let DV={lw:DW,lh:DH,ox:0,oy:0};
-function setDeskSize(lw,lh){DV={lw,lh,ox:Math.floor((lw-DW)/2),oy:lh-DH}}
+// 모바일(세로 휴대폰): 폭 186짜리 세로 장면. 긴 창문 아래에 [그림][선반][포스트잇], 책상 소품은 가운데로 모아요
+const MW=186,DESK0={goal:{x:207,y:29},clock:{x:44,y:100}};
+const DESK={w:240,h:135,clockHM:true,goal:{...DESK0.goal},clock:{...DESK0.clock}};
+let ML=null,LCV=null,OFF=null;
+function setDeskSize(lw,lh,mobile){
+  if(!mobile){
+    // PC: 창문을 키운 만큼 벽 소품은 양옆으로(화면이 넓으면 더), 책상 소품은 간격을 조금 벌려요
+    DV={lw,lh,ox:Math.floor((lw-DW)/2),oy:lh-DH};ML=null;const e=Math.max(5,DV.ox-5); // 화면 끝에서 10칸 여백까지 바깥으로
+    OFF={desk:[0,0],pic:[-e,0],shelf:[-e,0],note:[e,0],clock:[-6,0],book:[0,0],pen:[3,0],lamp:[6,0],mug:[8,0]};
+    DESK.goal={x:DESK0.goal.x+e,y:DESK0.goal.y};DESK.clock={x:DESK0.clock.x-6,y:DESK0.clock.y};return}
+  lh=Math.max(lh,170);DV={lw:MW,lh,ox:0,oy:0};
+  const DY=lh-DH,rb=DY+79,gap=8,sx=Math.round((MW-(30+42+34+gap*2))/2);
+  // 창문은 커튼이 양 끝에 닿게, 위쪽에 스피커 들어갈 만큼 띄움 / 공책·손이 화면 가운데
+  ML={DY,desk:[0,DY],pic:[sx-24,rb-48],shelf:[sx+38-14,rb-79],note:[sx+88-198,rb-57],
+      clock:[-20,DY],book:[-29,DY],pen:[-33,DY],lamp:[-34,DY-5],mug:[-40,DY],wx:10,ww:MW-20,wy:26,wh:Math.max(40,rb-73)};
+  OFF=ML;DESK.goal={x:207+ML.note[0],y:29+ML.note[1]};DESK.clock={x:44+ML.clock[0],y:100+ML.clock[1]};
+}
 function drawDesk(canvas,f,st){
   ZS=[];const keep=x;if(canvas.width!==DV.lw||canvas.height!==DV.lh){canvas.width=DV.lw;canvas.height=DV.lh}
   x=canvas.getContext('2d');x.setTransform(1,0,0,1,DV.ox,DV.oy);x.imageSmoothingEnabled=false;
   const X0=-DV.ox,Y0=-DV.oy,LW=DV.lw;
+  const T=k=>{const o=OFF&&k?OFF[k]:[0,0];x.setTransform(1,0,0,1,DV.ox+o[0],DV.oy+o[1])},WB=ML?ML.DY+83:83;
   const hr=new Date().getHours(),night=hr<5||hr>=19,dusk=!night&&(hr<7||hr>=17);
   // ── 나무색 벽 (가로줄 없이, 은은한 결 텍스처)
-  R('#ecc896',X0,Y0,LW,83-Y0);
+  R('#ecc896',X0,Y0,LW,WB-Y0);
   const kr=rnd(7);
-  for(let k=0;k<Math.round(420*LW*(83-Y0)/(DW*83));k++){const a=X0+Math.floor(kr()*LW),b=Y0+Math.floor(kr()*(83-Y0)),v=kr();R(v<.45?'#e2ba84':(v<.8?'#f4d6a8':'#dab07a'),a,b,1,1)}
-  for(let k=0;k<Math.round(46*LW/DW);k++){const a=X0+Math.floor(kr()*LW),b=Y0+Math.floor(kr()*(76-Y0)),h=2+Math.floor(kr()*5);R(kr()<.5?'#e0b47e':'#f2d2a2',a,b,1,h)}
+  for(let k=0;k<Math.round(420*LW*(WB-Y0)/(DW*83));k++){const a=X0+Math.floor(kr()*LW),b=Y0+Math.floor(kr()*(WB-Y0)),v=kr();R(v<.45?'#e2ba84':(v<.8?'#f4d6a8':'#dab07a'),a,b,1,1)}
+  for(let k=0;k<Math.round(46*LW/DW);k++){const a=X0+Math.floor(kr()*LW),b=Y0+Math.floor(kr()*(WB-7-Y0)),h=2+Math.floor(kr()*5);R(kr()<.5?'#e0b47e':'#f2d2a2',a,b,1,h)}
   for(let k=0;k<5;k++){const a=Math.floor(kr()*(DW-4)),b=6+Math.floor(kr()*64);R('#d4a46c',a,b,3,2);R('#c8945c',a+1,b,1,1)}
   // ── 왼쪽 벽: 추상화 액자
+  T('pic');
   R(DO,12,16,30,26);R('#e8b84a',13,17,28,24);R('#f6d27a',13,17,28,1);R(DO,14,18,26,22);
   R('#f6ecd8',15,19,24,20);
   ell(21,25,4,4,'#e0a03a');R('#f6ecd8',17,26,9,4);           // 반원 (머스터드)
@@ -712,6 +730,7 @@ function drawDesk(canvas,f,st){
   R('#8fb08a',27,21,7,5);R('#8fb08a',29,20,3,1);R('#8fb08a',28,26,5,1); // 세이지 덩어리
   R('#5a321c',23,28,1,6);R('#5a321c',24,27,4,1);              // 가는 선
   // 선반 (조금 아래로)
+  T('shelf');
   const SY=66;
   R(DO,5,SY,42,4);R('#e0a466',6,SY,40,2);R('#f6d29a',6,SY,40,1);R('#b87a44',6,SY+2,40,1);R(DO,9,SY+4,3,5);R(DO,40,SY+4,3,5);R('#c98a52',10,SY+4,1,4);R('#c98a52',41,SY+4,1,4);
   // 녹아내린 초 (기울어진 윗면 + 촛농 + 접시)
@@ -731,16 +750,30 @@ function drawDesk(canvas,f,st){
    R(DO,cx-5,base-7,11,7);R('#c8603e',cx-4,base-6,9,6);R('#e08a5c',cx-4,base-6,2,6);R(DO,cx-6,base-8,13,2);R('#e08a5c',cx-5,base-8,11,1);
    S('vine',cx-9,base-10)}
   // ── 창 (숲과 하늘)
-  const wx=64,wy=12,ww=112,wh=58;
+  T(0);
+  const wx=ML?ML.wx:56,wy=ML?ML.wy:10,ww=ML?ML.ww:128,wh=ML?ML.wh:64;
   const bands=night?['#1b2350','#222d62','#2b3a74','#34468a']:dusk?['#e98a76','#f2a585','#f7c196','#fbdcae']:['#86c4ea','#9bd0ef','#b2dcf3','#cbe8f6'];
   for(let j=0;j<wh;j++){const q=Math.min(3,Math.floor(j/(wh/4))),rem=(j%(wh/4))/(wh/4);for(let i=0;i<ww;i++)R(rem>.7&&((i+j)%2===0)?bands[Math.min(3,q+1)]:bands[q],wx+i,wy+j,1,1)}
   if(night){const sr=rnd(11);for(let k=0;k<18;k++){const a=wx+2+Math.floor(sr()*(ww-4)),c=wy+2+Math.floor(sr()*(wh-22));R((f+k)%5?'#e9e3c4':'#fff8dc',a,c,1,1)}
-    const mx=wx+82,my=wy+5;for(let j=0;j<11;j++)for(let i=0;i<11;i++){const d1=Math.hypot(i+.5-5.5,j+.5-5.5),d2=Math.hypot(i+.5-8,j+.5-3.8);if(d1<=5&&d2>3.9)R(d1>4.1||i<2?'#d9c27e':'#f6e7b0',mx+i,my+j,1,1)}}
-  else{const o=Math.floor(f*1.2)%(ww+30)-15;[[o,7],[o-55,15]].forEach(([a,c])=>{for(const [dx,dy,w] of [[2,0,7],[0,1,11],[1,2,10]]){const X0=Math.max(wx,wx+a+dx),X1=Math.min(wx+ww,wx+a+dx+w);if(X1>X0)R(dy===2?'#e6eef2':'#fbf8ee',X0,wy+c+dy,X1-X0,1)}})}
+    // 달: 휴대폰에서는 2배 크기로, 창 위쪽 1/5 높이까지 내려요
+    const ms=ML?2:1.5,mx=wx+Math.round(ww*.62),my=wy+Math.round(wh*.18);
+    for(let j=0;j<11*ms;j++)for(let i=0;i<11*ms;i++){const u=(i+.5)/ms,v=(j+.5)/ms,d1=Math.hypot(u-5.5,v-5.5),d2=Math.hypot(u-8,v-3.8);if(d1<=5&&d2>3.9)R(d1>4.1||u<2?'#d9c27e':'#f6e7b0',mx+i,my+j,1,1)}
+    // 별똥별: 5개가 제각각 다른 주기·속도·길이로, 오른쪽 위에서 왼쪽 아래로 떨어져요
+    {const t=performance.now()/1000;
+     for(let s=0;s<5;s++){
+       const cyc=2.2+s*.83+(s%2)*.6,ph=s*1.37,n=Math.floor((t+ph)/cyc),r2=rnd(n*13+s*101+7);
+       const dur=.45+r2()*.8,p=((t+ph)%cyc)/dur;if(p>=1)continue;
+       const sx=wx+Math.round(ww*(.25+r2()*.7)),sy=wy+Math.round(wh*(.03+r2()*.35)),L=Math.round(30+r2()*26),tail=Math.round(L*.3),hd=Math.round(p*L);
+       for(let k=0;k<tail;k++){const d=hd-k;if(d<0)break;const px=sx-d,py=sy+Math.round(d*.55);
+         if(px<wx||px>=wx+ww||py<wy||py>=wy+wh-14)continue;const q=k/tail;R(k===0?'#ffffff':q<.3?'#fff6c8':q<.6?'rgba(255,240,190,.6)':'rgba(255,240,190,.3)',px,py,1,1)}}}}
+  else{
+    // 휴대폰: 구름을 2배로 키우고 창 위쪽 1/4~1/3 높이로 내려요
+    const cs=2,sp=ww+60,o=Math.floor(f*1.2)%sp-15*cs,cl=[[o,Math.round(wh*.2)],[o-Math.round(ww*.55),Math.round(wh*.33)]];
+    cl.forEach(([a,c])=>{for(const [dx,dy,w] of [[2,0,7],[0,1,11],[1,2,10]]){const X0=Math.max(wx,wx+a+dx*cs),X1=Math.min(wx+ww,wx+a+(dx+w)*cs);if(X1>X0)R(dy===2?'#e6eef2':'#fbf8ee',X0,wy+c+dy*cs,X1-X0,cs)}})}
   const far=night?'#26325a':dusk?'#b07082':'#8fb0bc',near=night?'#16223a':dusk?'#6a4256':'#4f8060',nn=night?'#0f1a2c':dusk?'#4e3044':'#3a6a4c';
   for(let i=0;i<ww;i++){const h=Math.round(10+Math.sin(i/13)*4+Math.sin(i/5.3)*1.5);R(far,wx+i,wy+wh-h,1,h)}
   const pine=(px,py,h,c)=>{for(let j=0;j<h;j++){const hw=Math.floor((j%5+1+j/3)/1.6);R(c,px-hw,py+j,hw*2+1,1)}R(c,px,py+h,1,2)};
-  [[6,26,16],[18,30,14],[30,24,18],[96,25,17],[108,29,15],[86,32,12],[44,34,10],[70,33,11]].forEach(([a,b,h],k)=>pine(wx+a,wy+b,h,k%2?near:nn));
+  [[6,26,16],[18,30,14],[30,24,18],[96,25,17],[108,29,15],[86,32,12],[44,34,10],[70,33,11]].forEach(([a,b,h],k)=>pine(wx+Math.round(a*ww/112),wy+wh-58+b,h,k%2?near:nn));
   R(nn,wx,wy+wh-3,ww,3);
   // 크림색 창틀
   const F='#f6ecd2',Fs='#d8c8a0';
@@ -751,7 +784,7 @@ function drawDesk(canvas,f,st){
   // 창턱
   R(DO,wx-8,wy+wh,ww+16,4);R(F,wx-7,wy+wh+1,ww+14,2);R('#fffaf0',wx-7,wy+wh+1,ww+14,1);
   // 커튼 (레퍼런스 구조: 위 주름 발란스 + 양옆으로 걷어 묶은 드레이프, 노란 끈) · 테두리 1px 통일
-  {const CB='#b8423a',CH='#d0624f',CF='#943230',L=wx-11,Rr=wx+ww+11,top=wy+3,bot=wy+wh+7,TY=wy+38;
+  {const CB='#b8423a',CH='#d0624f',CF='#943230',L=wx-11,Rr=wx+ww+11,top=wy+3,bot=wy+wh+7,TY=wy+Math.round(wh*38/58);
    const panel=(outer,dir)=>{
      for(let y=top;y<=bot;y++){
        const j=y-top,T=TY-top;let w;
@@ -777,6 +810,7 @@ function drawDesk(canvas,f,st){
      for(let y=wy-4;y<hem;y++)R(i%4===3?CF:(i%4===0?CH:CB),px,y,1,1);
      R(DO,px,hem,1,1)}
    R(DO,VL-1,wy-8,1,12);R(DO,VL+VW,wy-8,1,12)}
+  T('note');
   // ── 오른쪽 벽: 포스트잇 3장 (네모 · 하트 · 조금 작은 네모, 크기는 비슷하게)
   const note=(X,Y,w,h,c,c2,pin)=>{R(DO,X-1,Y-1,w+2,h+2);R(c,X,Y,w,h);R(c2,X,Y+h-2,w,2);R('rgba(255,255,255,.5)',X,Y,w,1);R(pin,X+Math.floor(w/2)-1,Y-2,3,2);R('#ffffff',X+Math.floor(w/2)-1,Y-2,1,1)};
   note(199,22,16,14,'#ffe68a','#f5d260','#e0505a');R('#d8b440',201,26,12,1);R('#d8b440',201,29,10,1);R('#d8b440',201,32,7,1);
@@ -786,12 +820,14 @@ function drawDesk(canvas,f,st){
   HM.forEach((row,j)=>{for(let i=0;i<row.length;i++){if(row[i]!=='x')continue;const edge=j===0||i===0||i===row.length-1||row[i-1]!=='x'||row[i+1]!=='x'||!HM[j-1]||HM[j-1][i]!=='x'||!HM[j+1]||HM[j+1][i]!=='x';R(edge?DO:(j<3&&i<6?'#ffd0dc':'#ffb0c4'),hmx+i,hmy+j,1,1)}});
   R('#7cb0e8',hmx+8,hmy+1,2,1);
   // ── 책상 (밝은 오크 판자, 나뭇결, 못 자국)
+  T('desk');
   const DK=['#d9995a','#e2a464','#d69456','#dea060','#d39052','#e0a262'];
   for(let j=84;j<DH;j++){const row=Math.floor((j-84)/11);R(DK[row%6],X0,j,LW,1);if(j>85&&(j-84)%11===0)R('#9a5e32',X0,j,LW,1);if(j>85&&(j-84)%11===1)R('#f0c286',X0,j,LW,1)}
   const gr=rnd(4);for(let k=0;k<Math.round(40*LW/DW);k++){const a=X0+Math.floor(gr()*LW),b=86+Math.floor(gr()*48);R('#c07e46',a,b,4+Math.floor(gr()*10),1);if(k%4===0)R('#eab478',a+2,b-1,3,1)}
   for(let row=0;row<5;row++){const y=84+row*11+5;[(row*41+11)%DW,(row*41+120)%DW].forEach(a=>{R('#9a5e32',a,y,1,1)})}
   R('#9a5e32',X0,83,LW,1);
   // ── 공책 (가운데, 얇은 테두리)
+  T('book');
   R('rgba(90,45,20,.25)',78,126,90,3);
   R(DO,76,88,91,38);R('#fffcf4',77,89,44,36);R('#fffcf4',122,89,44,36);R('#f2e8d4',77,123,44,2);R('#f2e8d4',122,123,44,2);
   R('#e6dcc6',120,89,1,36);R('#c9b48a',121,89,1,36);R('#e6dcc6',122,89,1,36);
@@ -800,18 +836,24 @@ function drawDesk(canvas,f,st){
    for(let l=0;l<6;l++){if(left<=0)break;const n=Math.min(36,left);left-=36;R('#dfe5ee',126,96+l*4,n,1)}}
   R('#e0505a',158,86,3,10);R('#ff8a90',158,86,1,9);R('#e0505a',158,96,1,1);R('#e0505a',160,96,1,1);
   // ── 필기도구 (연필 + 길쭉한 지우개)
+  T('pen');
   {R('rgba(90,45,20,.3)',174,123,20,2);
    R(DO,173,100,4,22);R('#ffd24a',174,104,2,17);R('#ffe88a',174,104,1,17);R('#f0c090',174,101,2,3);R('#3a2a2a',174,100,2,1);R('#ff9fb4',174,121,2,1);R('#c0c0c8',174,120,2,1);
    R(DO,180,110,6,13);R('#ffffff',181,111,4,4);R('#7cc0e8',181,115,4,7);R('#a8d8f4',181,115,1,7)}
   // ── 앞쪽: 빨간 프레임 시계 (얇은 테두리, 큰 정사각 화면)
+  T('clock');
   {const X=33,Y=89,S2=22;R('rgba(90,45,20,.3)',X+2,Y+S2,S2-2,3);
    const O=DO,F='#c0401a';
    R(O,X+1,Y,S2-2,S2);R(O,X,Y+1,S2,S2-2);R(F,X+1,Y+1,S2-2,S2-2);R('#e06a3a',X+1,Y+1,S2-2,1);
    R('#2a2440',X+2,Y+2,S2-4,S2-4);R('#3a3458',X+3,Y+2,S2-6,1);
    [[X+2,Y+2],[X+S2-3,Y+2],[X+2,Y+S2-3],[X+S2-3,Y+S2-3]].forEach(([a,b])=>R(F,a,b,1,1))}
   // ── 휴식 중 머그잔 (오른쪽 앞)
+  T('mug');
   if(st==='break'){R('rgba(90,45,20,.3)',204,120,24,3);R(DO,202,102,19,19);R('#fffaf0',203,103,17,17);R('#7a4a2a',204,104,15,4);R('#f08fa8',203,112,17,3);R('#ffd0dc',203,112,17,1);R(DO,221,107,5,9);R('#fffaf0',221,108,3,7);
     [[207,94],[213,90]].forEach(([a,c],k)=>{const o=(f+k)%2;R('#ffffff',a+o,c,2,5);R('#ffffff',a+1-o,c-4,2,4)})}
+  T('lamp');
+  // 휴대폰: 램프를 따로 그려서 10% 크게 (받침 가운데 기준)
+  let LK=null;if(ML){LK=x;const oc=LCV||(LCV=document.createElement('canvas'));oc.width=84;oc.height=60;x=oc.getContext('2d');x.imageSmoothingEnabled=false;x.setTransform(1,0,0,1,-160,-60)}
   // ── 뱅커스 램프 (가로 25 · 세로 35)
   const lx=201,lb=101;
   R('rgba(90,45,20,.3)',lx-9,lb+1,20,3);
@@ -828,7 +870,10 @@ function drawDesk(canvas,f,st){
     for(let k=5;k>=1;k--)ell(lx,lb+1,8+k*6,3+k*2,`rgba(255,210,130,${.05+(6-k)*.02})`);
     for(let k=2;k>=1;k--)ell(lx,st0+9,10+k*3,2+k,`rgba(255,226,150,${.05+(3-k)*.03})`);
   }
+  if(LK){const oc=x.canvas,s=1.1,o=ML.lamp,ax=201,ay=101;x=LK;T(0);x.imageSmoothingEnabled=false;
+    x.drawImage(oc,Math.round(o[0]+ax-(ax-160)*s),Math.round(o[1]+ay-(ay-60)*s),Math.round(84*s),Math.round(60*s))}
   // ── 구름이 손 (우주복 소매)
+  T('book');
   const inS=(i,j)=>{const nx=(i+.5-14)/14,ny=(j+.5-12)/12;return Math.abs(nx)**2.4+Math.abs(ny)**2.4<=1};
   const inH=(i,j)=>{const nx=(i+.5-7)/7,ny=(j+.5-5.5)/5.5;return nx*nx+ny*ny<=1};
   const edge=(f2,i,j)=>!f2(i-1,j)||!f2(i+1,j)||!f2(i,j-1)||!f2(i,j+1);
@@ -845,7 +890,7 @@ function drawDesk(canvas,f,st){
     R(DO,x0,y0+4,1,16);R(DO,x0+4,y0+4,1,16);R('#ffd24a',x0+1,y0+4,3,16);R('#ffe88a',x0+1,y0+4,1,16);R('#e0a828',x0+3,y0+4,1,16);
     sleeve(147+k,120);hand(142+k,112)}
   else{sleeve(148,122+hy);hand(144,114+hy)}
-  if(st==='drowsy'){x.fillStyle='rgba(40,30,70,.4)';x.fillRect(X0,Y0,LW,DV.lh);zStream(124,70,'desk')}
+  if(st==='drowsy'){T(0);x.fillStyle='rgba(40,30,70,.4)';x.fillRect(X0,Y0,LW,DV.lh);zStream(ML?95:124,ML?ML.DY+70:70,'desk')}
   x=keep;
 }
 function gardenCell(c,ms){
@@ -865,7 +910,7 @@ function gardenCell(c,ms){
 return {
   name:'cozy',
   scale:1,
-  desk:{w:240,h:135,clockHM:true,goal:{x:207,y:29},clock:{x:44,y:100}},
+  desk:DESK,mobileW:MW,
   deskClick,deskHit:lampHit,setDeskSize,get deskView(){return DV},
   attach(c){cv=c;x=c.getContext('2d')},
   resize(w,h){W=w;HH=h;cv.width=W;cv.height=HH;drawBg()},

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>고요의 대화</title>
+<title>연화 [連話]</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
 <link rel="stylesheet" href="skins/cozy.css">
 <style>
@@ -185,6 +185,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 .field input{background:var(--sheet);border:2px solid var(--line-2);color:var(--ink);padding:10px;font:inherit;font-size:16px}
 .field input:focus{border-color:var(--accent);outline:none}
 .err{color:var(--warn);font-size:13px}
+#entry .dialog{position:relative}
+#entry .dialog h3{padding-right:40px}
+.xclose{position:absolute;top:8px;right:8px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--muted);font:400 19px/1 var(--f-body)}
+.xclose:hover{color:var(--ink)}
+/* 브랜드 소개 (첫 방문 창) */
+.brand{margin:0 0 18px}
+.brand h3{margin-bottom:12px!important}
+.brand .tag::before{content:"";display:block;width:28px;height:3px;background:var(--accent);margin-bottom:10px}
+.brand .hj{font:600 40px/1.1 "Noto Serif KR",serif;letter-spacing:.1em;padding-left:.1em}
+.brand .ko{font:400 21px/1.2 "Noto Serif KR",serif;margin-top:6px;letter-spacing:.06em}
+.brand .en{font-size:11px;letter-spacing:.2em;color:var(--muted);margin-top:8px}
+.brand .rule{width:56px;height:1px;background:var(--line-2);margin:16px auto 14px}
+.brand .tag{font:600 17px/1.4 "Noto Serif KR",serif;color:var(--ink)}
+.brand .desc{font-size:14px;line-height:1.7;color:var(--muted);margin-top:6px;word-break:keep-all}
 .logins{display:flex;flex-direction:column;gap:10px}
 .login{min-height:46px;padding:10px 14px;font-family:var(--f-display);font-size:17px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
 .login.kakao{background:#fee500;color:#191600}
@@ -213,6 +227,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pop button:hover{border-color:var(--accent)}
 .toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;font-family:var(--f-display);font-size:16px;padding:8px 14px;box-shadow:4px 4px 0 rgba(0,0,0,.25);max-width:calc(100% - 32px);pointer-events:none}
 @media (max-width:640px){.count,.chip{display:none}.bar{gap:8px;flex-wrap:nowrap}.bar h1{font-size:19px;margin-right:auto}.tool span{display:none}.tool{padding:3px 6px}.clock{font-size:22px}.hud{gap:6px 10px}.bigtime{font-size:28px}.hud .tip{display:none}.goal{padding:2px 3px 2px 8px}#goalText{font-size:16px;max-width:120px}.btn{min-height:40px;padding:4px 12px;font-size:16px}.acct{margin-left:0}}
+/* 책상 화면일 때는 뒤쪽 라운지가 옆으로 밀려 보이지 않게 */
+.stage.desking{overflow:hidden}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bubble.z i{opacity:1}.bubble.z i:nth-child(2){left:12px;bottom:16px}.bubble.z i:nth-child(3){left:22px;bottom:30px}}
 </style>
 </head>
@@ -262,7 +278,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 </footer>
 
 <div class="overlay" id="entry" hidden>
+  <!-- 카카오·구글 로그인: 지금은 꺼 둠. 이용자가 모이면 app.js의 LOGIN_ENABLED=true 로 켜요 -->
   <div class="dialog" id="stepLogin">
+    <button type="button" class="xclose" aria-label="닫기">✕</button>
     <h3>연화에 오신 걸 환영해요</h3>
     <p>처음 한 번만 로그인하면, 다음부터는 정한 닉네임으로 바로 들어와요.</p>
     <div class="logins">
@@ -272,11 +290,17 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p class="small" style="margin:12px 0 0">시연용 화면이라 버튼을 누르면 로그인된 것으로 처리돼요. 실제 로그인은 서버를 연결할 때 붙여요.</p>
   </div>
   <form class="dialog" id="stepProfile" hidden>
-    <h3 id="profTitle">프로필 만들기</h3>
-    <p id="provMsg">열람실에서 쓸 닉네임을 정해주세요.</p>
+    <button type="button" class="xclose" aria-label="닫기">✕</button>
+    <div class="brand" id="brand">
+      <h3>연화에 오신 걸 환영해요</h3>
+      <div class="tag">고요 속에서 이어지는 이야기</div>
+      <div class="desc">말하지 않아도, 우리는 책을 통해 대화합니다.<br>채팅도 소음도 없이, 각자의 페이지를 넘겨보세요.</div>
+    </div>
+    <h3 id="profTitle" hidden>닉네임 바꾸기</h3>
+    <p id="provMsg" hidden></p>
     <div class="field"><label class="label" for="nick">닉네임</label><input id="nick" maxlength="10" required placeholder="예: 새벽형인간" autocomplete="off"><span class="err" id="nickErr" hidden></span></div>
     <div class="field"><label class="label" for="goal">오늘 공부할 것</label><input id="goal" maxlength="14" placeholder="예: 토익 LC" autocomplete="off"><span class="small">나중에 언제든 바꿀 수 있어요.</span></div>
-    <button class="btn primary" type="submit">저장하고 입장하기</button>
+    <button class="btn primary" type="submit" id="profSubmit">저장하고 입장하기</button>
   </form>
 </div>
 

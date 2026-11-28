@@ -210,7 +210,7 @@ function renderMe(){
   const pill=$('myPill');pill.className='pill '+(st==='out'?'empty':st==='walk'?'lounge':st);
   pill.textContent=me.where==='seat'?`${me.seat+1}번 · ${label[st]}`:(me.name&&st==='out'?'퇴실':label[st]);
   const bm=$('btnMain');
-  if(!me.name){bm.disabled=true;bm.textContent='입장하기'}
+  if(!me.name){bm.disabled=false;bm.textContent='입장하기'}
   else if(st==='out'){bm.disabled=false;bm.textContent='입장하기'}
   else if(st==='study'){bm.disabled=!!me.prompt;bm.textContent='휴식하기'}
   else if(st==='break'){bm.disabled=false;bm.textContent='다시 공부하기'}
@@ -333,7 +333,7 @@ function layout(){
   lastW=sw;
   const m=$('map');m.style.setProperty('--zs',s);m.style.width=Math.round(W*s)+'px';m.style.height=Math.round(HH*s)+'px';
   renderSeats();
-  st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;
+  st.scrollLeft=deskOn?0:(st.scrollWidth-st.clientWidth)/2;
 }
 let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(layout,120)});
 
@@ -349,9 +349,9 @@ const ACC='pixel-library-account';
 function loadAcc(){try{return JSON.parse(localStorage.getItem(ACC)||'null')}catch(e){return null}}
 function saveAcc(){try{localStorage.setItem(ACC,JSON.stringify({name:me.name,goal:me.goal,provider:me.provider,animal:me.animal}))}catch(e){}}
 function clearAcc(){try{localStorage.removeItem(ACC)}catch(e){}}
-function showLogin(){$('entry').hidden=false;
-  if(!LOGIN_ENABLED){me.provider='';$('stepLogin').hidden=true;$('stepProfile').hidden=false;$('profTitle').textContent='연화에 오신 걸 환영해요';
-    $('provMsg').textContent='열람실에서 쓸 닉네임을 정해주세요. 다음부터는 이 닉네임으로 바로 들어와요.';setTimeout(()=>$('nick').focus(),50);return}
+let editing=false; // 닉네임 바꾸기 창이면 true
+function showLogin(){$('entry').hidden=false;editing=false;$('profSubmit').textContent='저장하고 입장하기';$('nickErr').hidden=true;
+  if(!LOGIN_ENABLED){me.provider='';$('stepLogin').hidden=true;$('stepProfile').hidden=false;$('profTitle').hidden=true;$('provMsg').hidden=true;$('brand').hidden=false;setTimeout(()=>$('nick').focus(),50);return}
   $('stepLogin').hidden=false;$('stepProfile').hidden=true;setTimeout(()=>document.querySelector('.login').focus(),50)}
 document.querySelectorAll('.login').forEach(b=>b.onclick=()=>{
   me.provider=b.dataset.p;$('provMsg').textContent=`${me.provider} 계정으로 로그인했어요. 열람실에서 쓸 닉네임을 정해주세요.`;
@@ -360,7 +360,9 @@ document.querySelectorAll('.login').forEach(b=>b.onclick=()=>{
 $('stepProfile').addEventListener('submit',e=>{
   e.preventDefault();const n=$('nick').value.trim(),err=$('nickErr');if(!n)return;
   if(sims.some(s=>s.name===n)){err.textContent='이미 다른 사람이 쓰고 있는 닉네임이에요.';err.hidden=false;$('nick').focus();return}
-  err.hidden=true;me.name=n;me.goal=$('goal').value.trim();saveAcc();$('entry').hidden=true;renderMe();openRules(enterRoom);
+  err.hidden=true;me.name=n;me.goal=$('goal').value.trim();saveAcc();$('entry').hidden=true;
+  if(editing){editing=false;toast('저장했어요');renderSeats();renderMe();return}
+  renderMe();openRules(enterRoom);
 });
 $('btnGoal').onclick=()=>{$('goalView').hidden=true;$('goalForm').hidden=false;const i=$('goalInput');i.value=me.goal;i.focus();i.select()};
 $('goalForm').addEventListener('submit',e=>{
@@ -368,7 +370,17 @@ $('goalForm').addEventListener('submit',e=>{
   toast(`오늘 공부할 것: ${me.goal||'자유 공부'}`);renderSeats();renderMe();
 });
 $('goalInput').addEventListener('keydown',e=>{if(e.key==='Escape'){$('goalForm').hidden=true;$('goalView').hidden=false;renderMe()}});
+// 닉네임 바꾸기: 지금 정보를 채운 채로 열고, X를 누르면 아무것도 바뀌지 않아요
+function openEdit(){closePop();editing=true;$('entry').hidden=false;$('stepLogin').hidden=true;$('stepProfile').hidden=false;
+  $('profTitle').textContent='닉네임 바꾸기';$('profTitle').hidden=false;$('provMsg').hidden=false;$('brand').hidden=true;$('provMsg').textContent='바꾸지 않으려면 오른쪽 위 X를 눌러 닫아 주세요.';$('profSubmit').textContent='저장하기';
+  $('nick').value=me.name;$('goal').value=me.goal;$('nickErr').hidden=true;setTimeout(()=>{$('nick').focus();$('nick').select()},50)}
+function closeEntry(){if($('entry').hidden)return;$('entry').hidden=true;
+  if(editing){editing=false;return}
+  toast('둘러보다가 아래 입장하기를 누르면 들어올 수 있어요');renderMe()}
+document.querySelectorAll('#entry .xclose').forEach(b=>b.onclick=closeEntry);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeEntry()});
 $('btnLogout').onclick=()=>{
+  if(!LOGIN_ENABLED){openEdit();return}
   free();clearAcc();Object.assign(me,{name:'',goal:'',provider:'',ms:0,log:[]});
   $('log').innerHTML='<li class="small">아직 받은 응원이 없어요.</li>';unread=0;setBadge();$('nick').value='';$('goal').value='';
   renderSeats();renderMe();showLogin();
@@ -389,6 +401,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;closePop();if
 $('btnConfirm').onclick=confirmCheck;
 $('btnWake').onclick=wake;
 $('btnMain').onclick=()=>{
+  if(!me.name){showLogin();return}
   const st=me.where==='seat'?me.state:me.where;
   if(st==='out'){enterRoom();return}
   if(st==='study'&&!me.prompt){me.state='break';recEvent('breaks');toast('편하게 쉬고 오세요')}
@@ -423,9 +436,17 @@ function deskFit(){
   // 정수 배율로 확대하고, 남는 부분은 장면(벽·책상)을 넓혀서 화면을 꽉 채움
   const st=$('stage'),box=$('deskBox'),sw=st.clientWidth,sh=st.clientHeight;
   let sc=Math.min(sw/DW,sh/DH);if(Skin.scale===1)sc=Math.max(1,Math.floor(sc));
+  // 세로 휴대폰: 책상 가운데(시계~포스트잇)를 화면 폭에 맞게 크게 보여주고,
+  // 남는 높이는 위(벽)와 아래(책상)에 나눠요
+  const tall=!!Skin.mobileW&&sh>sw*1.15;
+  if(tall)sc=sw/Skin.mobileW;
   let lw=DW,lh=DH;
-  if(Skin.setDeskSize){lw=Math.max(DW,Math.ceil(sw/sc));lh=Math.max(DH,Math.ceil(sh/sc));Skin.setDeskSize(lw,lh)}
+  if(Skin.setDeskSize){lw=tall?Skin.mobileW:Math.max(DW,Math.ceil(sw/sc));lh=Math.max(DH,Math.ceil(sh/sc));Skin.setDeskSize(lw,lh,tall)}
   box.style.setProperty('--zs',sc);box.style.width=Math.round(lw*sc)+'px';box.style.height=Math.round(lh*sc)+'px';
+  // 휴대폰 책상 화면: 스피커 버튼을 커튼 위 빈 벽으로
+  const mb=$('btnMusic');
+  if(tall){const r=st.getBoundingClientRect(),top=r.top+(sh-lh*sc)/2;mb.style.top=Math.round(top+8.5*sc-14)+'px';mb.style.right='8px'}else{mb.style.top='';mb.style.right=''}
+
   deskOverlayPos();
 }
 function deskV(){return Skin.deskView||{lw:DW,lh:DH,ox:0,oy:0}}
@@ -436,8 +457,8 @@ function deskOverlayPos(){
 function deskXY(e){const r=$('deskCv').getBoundingClientRect(),v=deskV();return [(e.clientX-r.left)/r.width*v.lw-v.ox,(e.clientY-r.top)/r.height*v.lh-v.oy]}
 $('deskCv').addEventListener('click',e=>{if(Skin.deskClick&&Skin.deskClick(...deskXY(e)))drawDesk(frame)});
 $('deskCv').addEventListener('mousemove',e=>{$('deskCv').style.cursor=Skin.deskHit&&Skin.deskHit(...deskXY(e))?'pointer':''});
-function showDesk(){deskOn=true;$('deskView').hidden=false;deskOverlayPos();deskFit();drawDesk(frame);renderMe()}
-function hideDesk(){deskOn=false;$('deskView').hidden=true;renderMe()}
+function showDesk(){deskOn=true;$('stage').classList.add('desking');$('stage').scrollLeft=0;$('deskView').hidden=false;deskOverlayPos();deskFit();drawDesk(frame);renderMe()}
+function hideDesk(){deskOn=false;const st=$('stage');$('btnMusic').style.top='';$('btnMusic').style.right='';st.classList.remove('desking');$('deskView').hidden=true;st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;renderMe()}
 function drawDesk(f){
   if(!deskOn)return;
   Skin.drawDesk($('deskCv'),f,me.state);{const v=deskV();syncZ($('deskBox'),Skin.zSpots.map(p=>({x:p.x+v.ox,y:p.y+v.oy,id:p.id})),v.lw,v.lh)}
