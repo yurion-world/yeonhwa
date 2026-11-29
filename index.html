@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&family=Gaegu:wght@400;700&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
-<link rel="stylesheet" href="skins/cozy.css">
+<link rel="stylesheet" href="skins/cozy.css?v=20261129b">
 <style>
 /* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
    IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
@@ -28,6 +28,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar h1{margin:0;font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1}
 .chip{font-family:var(--f-display);font-size:13px;background:var(--accent);color:#fff;padding:1px 8px}
 .count{font-family:var(--f-display);font-size:17px;margin-left:auto}
+.netdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9bfc7;border:2px solid var(--ink);margin-right:7px;vertical-align:1px}
+html[data-net=online] .netdot{background:#5bbf5a}
 .count b{color:var(--accent);font-weight:400}
 .tool{position:relative;display:flex;align-items:center;gap:4px;min-height:40px;background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:3px 10px 3px 6px;font-family:var(--f-display);font-size:16px}
 .tool:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
@@ -274,7 +276,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <body>
 <header class="bar">
   <h1>연화 <span class="hanja">[連話]</span></h1><span class="chip">베타</span>
-  <span class="count">지금 <b id="studyCount">0</b>명 공부 중 · 좌석 <span id="seatCount">0</span>/12</span>
+  <span class="count"><i class="netdot" title="실시간 연결 상태"></i>지금 <b id="studyCount">0</b>명 공부 중 · 좌석 <span id="seatCount">0</span>/12</span>
   <button type="button" class="tool" id="btnRules" aria-label="연화 이용 규칙 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="14" height="11" fill="#4a3040"/><rect x="2" y="4" width="5" height="9" fill="#fffaf5"/><rect x="9" y="4" width="5" height="9" fill="#fffaf5"/><rect x="7" y="4" width="2" height="10" fill="#7a5cc9"/><rect x="3" y="6" width="3" height="1" fill="#c6b2e0"/><rect x="3" y="8" width="3" height="1" fill="#c6b2e0"/><rect x="3" y="10" width="2" height="1" fill="#c6b2e0"/><rect x="10" y="6" width="3" height="1" fill="#c6b2e0"/><rect x="10" y="8" width="3" height="1" fill="#c6b2e0"/><rect x="11" y="1" width="2" height="5" fill="#ff8fb0"/></svg><span>규칙</span></button>
   <button type="button" class="tool" id="btnRec" aria-label="나의 공부 기록 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="1" width="11" height="14" fill="#4a3040"/><rect x="4" y="2" width="9" height="12" fill="#fffaf5"/><rect x="3" y="1" width="2" height="14" fill="#7a5cc9"/><rect x="6" y="9" width="1" height="3" fill="#8fd17e"/><rect x="8" y="7" width="1" height="5" fill="#ff9fbb"/><rect x="10" y="5" width="1" height="7" fill="#ffd27a"/><rect x="6" y="4" width="5" height="1" fill="#c6b2e0"/></svg><span>기록</span></button>
   <button type="button" class="tool" id="btnCheers" aria-label="받은 응원 보기"><svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="3" width="14" height="10" fill="#4a3040"/><rect x="2" y="4" width="12" height="8" fill="#fffaf5"/><rect x="5" y="6" width="2" height="1" fill="#ff8fb0"/><rect x="9" y="6" width="2" height="1" fill="#ff8fb0"/><rect x="4" y="7" width="8" height="2" fill="#ff8fb0"/><rect x="5" y="9" width="6" height="1" fill="#ff8fb0"/><rect x="6" y="10" width="4" height="1" fill="#ff8fb0"/><rect x="5" y="7" width="1" height="1" fill="#ffd0de"/></svg><span>응원</span><b class="badge" id="badge" hidden>0</b></button>
@@ -439,10 +441,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="skins/cozy.js"></script>
-<script src="vendor/supabase.js"></script>
-<script src="net.js"></script>
-<script src="app.js"></script>
-<script src="music.js"></script>
+<script src="skins/cozy.js?v=20261129b"></script>
+<script src="vendor/supabase.js?v=20261129b"></script>
+<script src="net.js?v=20261129b"></script>
+<script src="app.js?v=20261129b"></script>
+<script src="music.js?v=20261129b"></script>
 </body>
 </html>

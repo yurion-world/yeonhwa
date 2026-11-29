@@ -351,7 +351,7 @@ function pub(){
   const where=me.where==='out'||!me.name?'out':me.where==='seat'?'seat':'lounge';
   const tgt=me.target||{x:me.px,y:me.py},seat=me.where==='seat'?me.seat:me.res;
   Net.update({name:me.name,goal:me.goal,where,hall:me.inRest?'rest':'hall',seat:where==='out'?null:(seat==null?null:seat),
-    state:me.where==='seat'?me.state:'lounge',sAt:me.sAt||0,at:JOIN_AT,x:Math.round(tgt.x),y:Math.round(tgt.y),ms:Math.floor(me.ms),msAt:Date.now()});
+    state:me.where==='seat'?me.state:'lounge',sAt:me.sAt||0,at:JOIN_AT,xr:+(tgt.x/W).toFixed(4),y:Math.round(tgt.y),ms:Math.floor(me.ms),msAt:Date.now()});
 }
 function standers(here){
   const out=[];remotes.forEach(u=>{if(u.where==='lounge'&&u.hall===here&&!walkers.some(w=>w.u===u))out.push({u,x:u.px,y:u.py})});return out;
@@ -399,7 +399,7 @@ function applyPeer(s){
   }
   // 라운지·휴게실에 서 있거나 걸어가는 중
   freeSeatOf(u);u.seat=null;u.arriving=false;
-  const to={x:Math.min(W-22,Math.max(22,s.x||28)),y:s.y||100},hall=s.hall||'hall';
+  const to={x:Math.round(Math.min(W-22,Math.max(22,s.xr!=null?s.xr*W:(s.x||28)))),y:s.y||100},hall=s.hall||'hall';
   const moved=to.x!==was.px||to.y!==was.py||hall!==was.hall||was.where!=='lounge';
   u.where='lounge';
   if(!moved)return;
