@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
-<link rel="stylesheet" href="skins/cozy.css?v=20261130b">
+<link rel="stylesheet" href="skins/cozy.css?v=20261130f">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--sheet);color:var(--ink);font:15px/1.5 var(--f-body)}
@@ -41,6 +41,22 @@ tr.grp td{background:var(--ink);color:#fff;font:400 15px var(--f-display);paddin
 .note{padding:12px 14px;border-radius:6px;box-shadow:2px 3px 0 rgba(60,30,50,.16);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}
 .note .m{display:block;margin-top:6px;font-size:12px;color:#6a5468}
 .hint{font-size:13px;color:var(--muted);margin:0 0 8px}
+.bellwrap{position:relative}
+.bell{position:relative;width:36px;height:36px;display:grid;place-items:center;background:none;color:var(--ink);border:0;padding:0;cursor:pointer}
+.bell:hover{color:var(--accent)}.bell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bell svg{width:26px;height:26px}
+.bell.ring svg{animation:ring 1.2s ease-in-out 2}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+.bdot{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;padding:0 5px;background:#ff6f91;color:#fff;border:2px solid var(--ink);border-radius:10px;font:400 13px/16px var(--f-display);text-align:center}
+.bpanel{position:absolute;right:0;top:46px;width:min(340px,86vw);background:var(--paper);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);z-index:20}
+.bhead{padding:9px 14px;font:400 17px var(--f-display);border-bottom:2px solid var(--ink)}
+.bpanel ul{list-style:none;margin:0;padding:0;max-height:60vh;overflow:auto}
+.bpanel li{padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;word-break:keep-all}
+.bpanel li:last-child{border-bottom:0}
+.bpanel li b{display:block;font:400 16px var(--f-display);margin-bottom:2px}
+.bpanel li.new{background:#fff4f7}
+.bpanel .bnone{color:var(--muted);text-align:center}
+.atoast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font:400 16px var(--f-display);box-shadow:3px 3px 0 rgba(0,0,0,.25);z-index:30;max-width:90vw}
 @media (max-width:640px){th:nth-child(4),td:nth-child(4),th:nth-child(6),td:nth-child(6){display:none}th,td{padding:8px 8px}td.t{font-size:17px}main{padding:12px}.cards{grid-template-columns:1fr 1fr}.card.big{grid-column:1/-1}}
 </style>
 </head>
@@ -48,7 +64,18 @@ tr.grp td{background:var(--ink);color:#fff;font:400 15px var(--f-display);paddin
 <header>
   <h1>연화 관리자</h1><span class="chip">실시간</span>
   <div class="net" id="net"><span class="dot"></span><span id="netText">연결 중…</span></div>
+  <div class="bellwrap">
+    <button type="button" class="bell" id="bell" aria-label="알림 열기" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+      <span class="bdot" id="bdot" hidden></span>
+    </button>
+    <div class="bpanel" id="bpanel" hidden>
+      <div class="bhead">알림</div>
+      <ul id="blist"><li class="bnone">새 알림이 없어요.</li></ul>
+    </div>
+  </div>
 </header>
+<div class="atoast" id="atoast" hidden></div>
 <main>
   <div class="cards">
     <div class="card big"><b id="cAll">0</b><span>지금 접속 중 (진짜 사람)</span></div>
@@ -72,7 +99,7 @@ tr.grp td{background:var(--ink);color:#fff;font:400 15px var(--f-display);paddin
   </section>
   <p class="hint">시연용 봇은 목록에 나오지 않아요. 이 페이지를 연 관리자도 접속자 수에 들어가지 않아요. 쪽지 삭제는 Supabase 대시보드의 Table Editor → notes에서 할 수 있어요.</p>
 </main>
-<script src="vendor/supabase.js?v=20261130b"></script>
+<script src="vendor/supabase.js?v=20261130f"></script>
 <script>
 {
 const URL_='https://yhtenjbstygcvfdrhdos.supabase.co',KEY='sb_publishable_ValPjwQsUs9ur7tIORz-Kw_sN_FG1hS';
@@ -114,10 +141,39 @@ ch.subscribe(s=>{const n=$('net');
   if(s==='SUBSCRIBED'){n.className='net on';$('netText').textContent='실시간 연결됨'}
   else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){n.className='net off';$('netText').textContent='연결 끊김 · 자동으로 다시 연결해요'}});
 setInterval(render,1000);
+// ---------- 알림 (종 아이콘) ----------
+// 쪽지가 150장 이상 쌓이면 '하루 리셋으로 바꿀 때'라고 알려줘요. 종을 눌러 확인하기 전까지 빨간 표시가 남아요.
+const NOTE_LIMIT=150,READ_KEY='yeonhwa-admin-alert-read';
+let total=0,alerts=[];
+const isRead=k=>{try{return localStorage.getItem(READ_KEY+':'+k)==='1'}catch(e){return false}};
+const markRead=k=>{try{localStorage.setItem(READ_KEY+':'+k,'1')}catch(e){}};
+function renderAlerts(){
+  const unread=alerts.filter(a=>!isRead(a.k));
+  $('bdot').hidden=!unread.length;$('bdot').textContent=unread.length;
+  $('bell').setAttribute('aria-label',unread.length?`알림 열기, 새 알림 ${unread.length}개`:'알림 열기');
+  $('blist').innerHTML=alerts.length?alerts.map(a=>`<li class="${isRead(a.k)?'':'new'}"><b>${a.title}</b>${a.body}</li>`).join(''):'<li class="bnone">새 알림이 없어요.</li>';
+}
+function checkAlerts(){
+  alerts=[];
+  if(total>=NOTE_LIMIT)alerts.push({k:'notes-'+NOTE_LIMIT,title:`방명록 쪽지가 ${total}장 쌓였어요`,
+    body:`기준 ${NOTE_LIMIT}장을 넘었어요. 이제 방명록을 하루마다 리셋되는 방식으로 바꿀 때예요. Claude에게 "쪽지 하루 리셋으로 바꿔줘"라고 말해 주세요.`});
+  const fresh=alerts.filter(a=>!isRead(a.k));
+  if(fresh.length&&!checkAlerts.shown){checkAlerts.shown=true;$('bell').classList.add('ring');
+    const t=$('atoast');t.textContent='🔔 '+fresh[0].title;t.hidden=false;setTimeout(()=>{t.hidden=true},4000)}
+  renderAlerts();
+}
+$('bell').onclick=e=>{e.stopPropagation();const p=$('bpanel'),open=p.hidden;p.hidden=!open;$('bell').setAttribute('aria-expanded',open);
+  if(open){renderAlerts();alerts.forEach(a=>markRead(a.k));$('bell').classList.remove('ring');setTimeout(()=>{$('bdot').hidden=true},0)}};
+document.addEventListener('click',e=>{if(!$('bpanel').hidden&&!e.target.closest('.bellwrap')){$('bpanel').hidden=true;$('bell').setAttribute('aria-expanded','false');renderAlerts()}});
+async function countNotes(){
+  const {count,error}=await sb.from('notes').select('id',{count:'exact',head:true});
+  if(!error&&typeof count==='number'){total=count;checkAlerts()}
+}
 async function loadNotes(){
+  await countNotes();
   const {data,error}=await sb.from('notes').select('body,color,name,created_at').order('created_at',{ascending:false}).limit(40);
   if(error){$('notes').innerHTML='<div class="empty" style="grid-column:1/-1">방명록 테이블이 아직 없어요. 안내받은 SQL을 Supabase에서 실행해 주세요.</div>';$('nCount').textContent='';return}
-  $('nCount').textContent=`최근 ${data.length}장`;
+  $('nCount').textContent=total>data.length?`전체 ${total}장 중 최근 ${data.length}장`:`전체 ${data.length}장`;
   $('notes').innerHTML=data.length?data.map(r=>`<div class="note" style="background:${/^#[0-9a-f]{6}$/i.test(r.color)?r.color:'#fff3a8'}">${esc(r.body)}<span class="m">- ${esc(r.name)} · ${new Date(r.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="empty" style="grid-column:1/-1">아직 남긴 쪽지가 없어요.</div>';
 }
 loadNotes();setInterval(loadNotes,60000);

@@ -1086,7 +1086,7 @@ function drawRest(v){
     if(k==='tower')o.push([Y,()=>catTower(X,Y,v.now)]);
     else if(k==='case')o.push([Y,()=>bookcase(X,Y)]);
     else if(k==='snack')o.push([Y+34,()=>cafeCounter(X,Y,991+n*37)]);
-    else if(k==='shelf')o.push([Y,()=>bigShelf(X,Y,431+n*29)]);
+    else if(k==='shelf')o.push([Y,()=>bookcase(X+11,Y)]); // 라운지와 같은 낮은 원목 선반
     else if(k==='couch')o.push([Y+30,()=>couch(X,Y,RL.items[n][3],RL.items[n][4])]);
     else if(k==='board')o.push([Y,()=>noteBoard(X,Y,577+n*13)]);
     else if(k==='fire')o.push([Y+4,()=>campfire(X,Y,t+n)]);
@@ -1123,5 +1123,6 @@ return {
   },
   drawDesk,
   drawGardenCell:gardenCell,
+  sprite:n=>SPR[n],
 };
 })();

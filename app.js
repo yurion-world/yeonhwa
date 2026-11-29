@@ -605,12 +605,26 @@ function restTalk(){
   a.appendChild(b);$('map').appendChild(a);setTimeout(()=>a.remove(),2600);
 }
 setInterval(restTalk,2000);
-function enterRest(){
+// 방 이동 전환 화면: 0.2초 동안 어두워지며 방 이름 카드가 뜨고, 그 사이 방이 바뀐 뒤 다시 밝아져요
+let rfBusy=false;
+function roomFade(name,swap){
+  const o=$('roomFade');if(!o||rfBusy){swap();return}
+  rfBusy=true;$('rfName').textContent=name;
+  const cv=$('rfCat'),g=cv.getContext('2d');let k=0;
+  const drawCat=()=>{const s=Skin.sprite&&Skin.sprite('cWalk'+(k++%2));if(s){g.clearRect(0,0,cv.width,cv.height);g.drawImage(s,0,0)}};
+  drawCat();const ci=setInterval(drawCat,130);
+  o.hidden=false;void o.offsetWidth;o.classList.add('on');
+  setTimeout(swap,230);
+  setTimeout(()=>{o.classList.add('done');o.classList.remove('on');setTimeout(()=>{o.hidden=true;o.classList.remove('done');clearInterval(ci);rfBusy=false},220)},880);
+}
+function enterRest(){roomFade('휴게실',enterRestNow)}
+function enterRestNow(){
   me.inRest=true;$('map').classList.add('resting');me.where='walk';
   walk(me,[{x:28,y:100},{x:56,y:108}],true,()=>{me.where='lounge';me.px=56;me.py=108});
   toast('휴게실에 왔어요. 여기서는 공부 시간이 쌓이지 않아요');renderSeats();renderMe();setTimeout(restTalk,600);
 }
-function exitRest(then){
+function exitRest(then){roomFade('스터디홀',()=>exitRestNow(then))}
+function exitRestNow(then){
   me.inRest=false;$('map').classList.remove('resting');document.querySelectorAll('.ranchor').forEach(el=>el.remove());
   me.where='walk';walk(me,[{x:W-28,y:100},{x:W-56,y:104}],true,()=>{me.where='lounge';me.px=W-56;me.py=104;if(then)then()});
   toast('스터디홀로 돌아왔어요');renderSeats();renderMe();
