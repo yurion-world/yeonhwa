@@ -76,6 +76,16 @@ function defS(name,rows){
   SPR[name]=c;
 }
 function S(name,X,Y,flip){const c=SPR[name];if(!c)return;if(flip){x.save();x.translate(X+c.width,Y);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}else x.drawImage(c,X,Y)}
+// 픽셀 그림을 살짝 크게: 작은 캔버스에 1배로 그린 뒤 확대해서 붙여요 (기준점은 그대로)
+const TMP=document.createElement('canvas');
+function scaled(k,bx,by,bw,bh,ax,ay,fn){
+  if(!k||k===1){fn();return}
+  TMP.width=bw;TMP.height=bh;const tg=TMP.getContext('2d');tg.imageSmoothingEnabled=false;
+  const keep=x;x=tg;x.setTransform(1,0,0,1,-bx,-by);try{fn()}finally{x.setTransform(1,0,0,1,0,0);x=keep}
+  x.imageSmoothingEnabled=false;x.drawImage(TMP,0,0,bw,bh,Math.round(ax-(ax-bx)*k),Math.round(ay-(ay-by)*k),Math.round(bw*k),Math.round(bh*k));
+}
+const PK=()=>G.port?1.15:1; // 세로 화면 화분 크기
+const plantAt=(fn,cx,base)=>scaled(PK(),cx-16,base-34,32,40,cx,base,fn);
 function soft(cx,cy,w,h,a){x.fillStyle=`rgba(90,45,35,${a||.2})`;for(let j=0;j<h;j++){const t=1-Math.abs((j+.5-h/2)/(h/2)),hw=Math.round(w/2*Math.sqrt(t));x.fillRect(Math.round(cx-hw),Math.round(cy-h/2+j),hw*2,1)}}
 
 /* 구름이 (18×21) */
@@ -498,7 +508,10 @@ function scatter(cx){
   const r=rnd(4021+W*3),placed=[],out=[];
   const L=G.LY;
   if(G.port){ // 세로 화면: 러그 오른쪽 아래 책장, 화분은 빈 곳에
-    bookcase(cx+6,L+56);potPlantRose(cx-48,L+42);potPlantOrange(cx+52,L-12);potPlantLeaf(cx-46,L-14);return; // 책장은 러그 아래, 카펫과 겹치지 않게
+    // 세로 화면: 책장 없이 화분 5개 (15% 크게)
+    plantAt(()=>potPlantLeaf(cx-46,L-14),cx-46,L-14);plantAt(()=>potPlantOrange(cx+50,L-12),cx+50,L-12);
+    plantAt(()=>potPlantRose(cx-50,L+42),cx-50,L+42);plantAt(()=>potPlantRose(cx+50,L+44),cx+50,L+44);
+    plantAt(()=>potPlantOrange(cx+2,L+52),cx+2,L+52);return;
   }
   const avoid=[[cx-46,84,92,52],[0,0,50,HH],[W-50,0,50,HH]];
   const items=[['case',50,44],['rose',16,22],['orange',16,22]];
@@ -531,9 +544,9 @@ function drawBg(){
   {const cw=26,ch=9,X=cx-13,Y=L+9;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const nx=(i+.5-cw/2)/(cw/2),ny=(j+.5-ch/2)/(ch/2);const d=nx*nx+ny*ny;if(d>1)continue;R(d>.78?PAL.r:(j<3&&i<cw*.55?PAL.P:(j>ch-3?'#e86f8b':PAL.p)),X+i,Y+j,1,1)}
    [[X+6,Y+4],[X+19,Y+4],[X+13,Y+2]].forEach(([a,b])=>R(PAL.r,a,b,1,1))}
   // 입구 러그 (빈티지 페르시안 카펫)
-  vintageRug(16,L-4,24,42);
+  vintageRug(16,L-4,26,46);
   // 휴게실로 가는 카펫 (오른쪽)
-  vintageRug(W-40,L-4,24,42);
+  vintageRug(W-42,L-4,26,46);
   // 책장 · 화분 (겹치지 않게 흩어 놓기)
   scatter(cx);
   x=keep;
@@ -1053,11 +1066,11 @@ function drawRestBg(){
   const keep=x;x=restBg.getContext('2d');x.imageSmoothingEnabled=false;
   floorTiles();walls();
   const L=G.LY,T=G.TOP,B=HH-232; // T: 세로 화면 위쪽 제목 자리, B: 늘어난 높이
-  vintageRug(16,L-4,24,42); // 열람실로 돌아가는 카펫
+  vintageRug(16,L-4,26,46); // 열람실로 돌아가는 카펫
   // ── 배치 (화면 폭마다 같은 랜덤 배치, 겹치지 않게)
-  const r=rnd(7349+W*11+HH*7),placed=[[8,L-10,G.port?72:40,54],[W-64,22+T,58,84]].concat(T?[[Math.round(W/2)-40,0,80,T]]:[]),items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+  const r=rnd(7349+W*11+HH*7),placed=[[8,L-10,G.port?72:40,56],G.port?[W-92,8+T,76,112]:[W-64,22+T,58,84]].concat(T?[[Math.round(W/2)-40,0,80,T]]:[]),items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const put=(w,h,x0,x1,y0,y1,pad)=>{for(let k=0;k<600;k++){const X=Math.round(x0+r()*(x1-x0)),Y=Math.round(y0+r()*(y1-y0)),rc=[X-pad,Y-pad,w+pad*2,h+pad*2];if(placed.some(p=>hit(rc,p)))continue;placed.push([X,Y,w,h]);return [X,Y]}return null};
-  items.push(['tower',W-60,102+T]);
+  items.push(['tower',G.port?W-82:W-60,G.port?112+T:102+T]);
   // 위쪽 벽: 포스트잇 보드 1개 + 책장 1~2개
   {const p=put(74,56,G.port?16:48,G.port?W-150:W-140,2+T,4+T,3);if(p)items.push(['board',p[0],p[1]+54])}
   {const p=put(68,50,G.port?16:48,W-136,4+T,6+T+(G.port?70:0),3);if(p)items.push(['shelf',p[0],p[1]+50])}
@@ -1094,18 +1107,18 @@ function drawRest(v){
   ZS=[];x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(restBg,0,0);
   const t=v.now/1000,o=[];
   RL.items.forEach(([k,X,Y],n)=>{
-    if(k==='tower')o.push([Y,()=>catTower(X,Y,v.now)]);
+    if(k==='tower')o.push([Y,()=>G.port?scaled(1.12,X-8,Y-100,72,108,X+24,Y,()=>catTower(X,Y,v.now)):catTower(X,Y,v.now)]);
     else if(k==='case')o.push([Y,()=>bookcase(X,Y)]);
     else if(k==='snack')o.push([Y+34,()=>cafeCounter(X,Y,991+n*37)]);
     else if(k==='shelf')o.push([Y,()=>bookcase(X+11,Y)]); // 라운지와 같은 낮은 원목 선반
     else if(k==='couch')o.push([Y+30,()=>couch(X,Y,RL.items[n][3],RL.items[n][4])]);
     else if(k==='board')o.push([Y,()=>noteBoard(X,Y,577+n*13)]);
     else if(k==='fire')o.push([Y+4,()=>campfire(X,Y,t+n)]);
-    else if(k==='big')o.push([Y,()=>bigPlant(X,Y-20)]);
-    else if(k==='rose')o.push([Y,()=>potPlantRose(X+8,Y)]);
-    else if(k==='orange')o.push([Y,()=>potPlantOrange(X+8,Y)]);
-    else if(k==='leaf')o.push([Y,()=>potPlantLeaf(X+6,Y)]);
-    else if(k==='small')o.push([Y,()=>smallPlant(X+4,Y-10,true)]);
+    else if(k==='big')o.push([Y,()=>plantAt(()=>bigPlant(X,Y-20),X+7,Y)]);
+    else if(k==='rose')o.push([Y,()=>plantAt(()=>potPlantRose(X+8,Y),X+8,Y)]);
+    else if(k==='orange')o.push([Y,()=>plantAt(()=>potPlantOrange(X+8,Y),X+8,Y)]);
+    else if(k==='leaf')o.push([Y,()=>plantAt(()=>potPlantLeaf(X+6,Y),X+6,Y)]);
+    else if(k==='small')o.push([Y,()=>plantAt(()=>smallPlant(X+4,Y-10,true),X+8,Y)]);
   });
   (v.npcs||[]).forEach(p=>o.push([p.y+21,()=>{soft(p.x,p.y+21,Math.max(8,Math.round(14*(G.fig||1))-p.j),3,.22);SF(p.back?'kuB_0':'kuF_open_0',p.x-9,p.y-p.j)}]));
   (v.walkers||[]).forEach(w=>o.push([w.y+21,()=>{if(w.spark!=null)sparkle(w.sx,w.sy,w.spark);if(w.hidden)return;if(w.target)target(w.target);figure(w.u,w.x,w.y,w.up,w.step)}]));
