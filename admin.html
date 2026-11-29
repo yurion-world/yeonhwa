@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
-<link rel="stylesheet" href="skins/cozy.css?v=20261129b">
+<link rel="stylesheet" href="skins/cozy.css?v=20261129c">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--sheet);color:var(--ink);font:15px/1.5 var(--f-body)}
@@ -19,7 +19,7 @@ h1{margin:0;font:400 26px/1 var(--f-display)}
 .dot{width:10px;height:10px;border-radius:50%;background:#bbb;border:2px solid var(--ink)}
 .on .dot{background:var(--ok)}.off .dot{background:var(--warn)}
 main{max-width:1040px;margin:0 auto;padding:20px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
 .card{background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 14px}
 .card b{display:block;font:400 42px/1 var(--f-digit);font-variant-numeric:tabular-nums}
 .card span{font:400 15px var(--f-display);color:var(--muted)}
@@ -33,6 +33,7 @@ th{font:400 14px var(--f-display);color:var(--muted);background:var(--accent-sof
 td.n{font-weight:700}
 td.t{font:400 20px var(--f-digit);font-variant-numeric:tabular-nums;white-space:nowrap}
 tr:last-child td{border-bottom:0}
+tr.grp td{background:var(--ink);color:#fff;font:400 15px var(--f-display);padding:6px 14px}
 .st{display:inline-block;font:400 14px/1 var(--f-display);padding:4px 8px;border:2px solid var(--ink);white-space:nowrap}
 .st.study{background:#dff3d9}.st.break{background:#dbe7fb}.st.drowsy{background:#ffe1d6}.st.lounge{background:#f3ecfb}.st.rest{background:#ffeec2}.st.out{background:#eee;color:#777}
 .empty{padding:26px 14px;text-align:center;color:var(--muted)}
@@ -53,7 +54,8 @@ tr:last-child td{border-bottom:0}
     <div class="card big"><b id="cAll">0</b><span>지금 접속 중 (진짜 사람)</span></div>
     <div class="card"><b id="cStudy">0</b><span>공부 중</span></div>
     <div class="card"><b id="cBreak">0</b><span>휴식 · 졸음</span></div>
-    <div class="card"><b id="cLounge">0</b><span>라운지 · 휴게실</span></div>
+    <div class="card"><b id="cLounge">0</b><span>라운지</span></div>
+    <div class="card"><b id="cRest">0</b><span>휴게실</span></div>
     <div class="card"><b id="cOut">0</b><span>입장 전 (둘러보는 중)</span></div>
   </div>
   <section class="panel">
@@ -70,7 +72,7 @@ tr:last-child td{border-bottom:0}
   </section>
   <p class="hint">시연용 봇은 목록에 나오지 않아요. 이 페이지를 연 관리자도 접속자 수에 들어가지 않아요. 쪽지 삭제는 Supabase 대시보드의 Table Editor → notes에서 할 수 있어요.</p>
 </main>
-<script src="vendor/supabase.js?v=20261129b"></script>
+<script src="vendor/supabase.js?v=20261129c"></script>
 <script>
 {
 const URL_='https://yhtenjbstygcvfdrhdos.supabase.co',KEY='sb_publishable_ValPjwQsUs9ur7tIORz-Kw_sN_FG1hS';
@@ -85,19 +87,27 @@ function place(p){const k=kind(p);if(k==='out')return '-';if(p.where==='seat')re
 function render(){
   const ks=people.map(kind),c=k=>ks.filter(v=>k.includes(v)).length;
   $('cAll').textContent=people.length-c(['out']);$('cStudy').textContent=c(['study']);$('cBreak').textContent=c(['break','drowsy']);
-  $('cLounge').textContent=c(['lounge','rest']);$('cOut').textContent=c(['out']);
-  const order={study:0,drowsy:1,break:2,lounge:3,rest:4,out:5};
-  const list=people.slice().sort((a,b)=>order[kind(a)]-order[kind(b)]||(a.at||0)-(b.at||0));
-  $('rows').innerHTML=list.map(p=>{const k=kind(p),ms=(p.ms||0)+(k==='study'?(Date.now()-(p.msAt||Date.now()))/1000:0);
-    return `<tr><td class="n">${p.name?esc(p.name):'<span style="color:#999">(닉네임 입력 전)</span>'}</td><td>${place(p)}</td><td><span class="st ${k}">${LBL[k]}</span></td><td>${k==='out'?'-':esc(p.goal||'자유 공부')}</td><td class="t">${k==='out'?'-':hms(ms)}</td><td>${ago(p.at)}</td></tr>`}).join('');
+  $('cLounge').textContent=c(['lounge']);$('cRest').textContent=c(['rest']);$('cOut').textContent=c(['out']);
+  const groups=[['스터디홀 자리',['study','drowsy','break']],['라운지',['lounge']],['휴게실',['rest']],['입장 전',['out']]];
+  const row=p=>{const k=kind(p),ms=(p.ms||0)+(k==='study'?(Date.now()-(p.msAt||Date.now()))/1000:0);
+    return `<tr><td class="n">${p.name?esc(p.name):'<span style="color:#999">(닉네임 입력 전)</span>'}</td><td>${place(p)}</td><td><span class="st ${k}">${LBL[k]}</span></td><td>${k==='out'?'-':esc(p.goal||'자유 공부')}</td><td class="t">${k==='out'?'-':hms(ms)}</td><td>${ago(p.at)}</td></tr>`};
+  $('rows').innerHTML=groups.map(([g,ks])=>{const l=people.filter(p=>ks.includes(kind(p))).sort((a,b)=>(a.seat??99)-(b.seat??99)||(a.at||0)-(b.at||0));
+    return l.length?`<tr class="grp"><td colspan="6">${g} · ${l.length}명</td></tr>`+l.map(row).join(''):''}).join('');
   $('none').hidden=people.length>0;
 }
+// presence(10초 간격 목록) + st 신호(바로바로)를 합쳐서 가장 최신 상태를 보여줘요
 const ch=sb.channel('yeonhwa-room',{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2,8)}}});
+const live=new Map();
+const stamp=()=>{$('upd').textContent='마지막 변경 '+new Date().toLocaleTimeString('ko-KR')};
+const put=s=>{const o=live.get(s.id);if(o&&o.t&&s.t&&s.t<o.t)return;live.set(s.id,s)};
 ch.on('presence',{event:'sync'},()=>{
-  const st=ch.presenceState();people=[];
-  Object.values(st).forEach(m=>{const s=m&&m[m.length-1];if(s&&s.id)people.push(s)});
-  $('upd').textContent='마지막 변경 '+new Date().toLocaleTimeString('ko-KR');render();
+  const st=ch.presenceState(),ids=new Set();
+  Object.values(st).forEach(m=>{const s=m&&m[m.length-1];if(s&&s.id){ids.add(s.id);put(s)}});
+  live.forEach((v,k)=>{if(!ids.has(k)&&Date.now()-(v.t||0)>15000)live.delete(k)});
+  people=[...live.values()];stamp();render();
 });
+ch.on('broadcast',{event:'st'},({payload})=>{if(payload&&payload.id){put(payload);people=[...live.values()];stamp();render()}});
+ch.on('broadcast',{event:'bye'},({payload})=>{if(payload){live.delete(payload.from);people=[...live.values()];stamp();render()}});
 ch.subscribe(s=>{const n=$('net');
   if(s==='SUBSCRIBED'){n.className='net on';$('netText').textContent='실시간 연결됨'}
   else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){n.className='net off';$('netText').textContent='연결 끊김 · 자동으로 다시 연결해요'}});

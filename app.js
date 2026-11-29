@@ -211,8 +211,7 @@ function renderSeats(){
     el.setAttribute('aria-label',u?`${i+1}번 자리, ${u.name}, ${u.goal||'자유 공부'}, ${label[st]}`:`${i+1}번 빈자리${canSit?', 눌러서 앉기':''}`);
     el.title=u?`${u.name} · ${u.goal||'자유 공부'} · ${label[st]}`:'빈자리';
   });
-  $('studyCount').textContent=seats.filter(u=>u&&!u.arriving&&u.state==='study').length;
-  $('seatCount').textContent=seats.filter(Boolean).length;
+  $('seatLeft').textContent=seats.filter(u=>!u).length;
 }
 function bubble(i,text){const b=document.createElement('span');b.className='bubble';b.textContent=text;seatEls[i].appendChild(b);setTimeout(()=>b.remove(),2600)}
 function bubbleMe(text){if(me.where==='seat')bubble(me.seat,text);else if(!$('meTag').hidden){const b=document.createElement('span');b.className='bubble';b.textContent=text;$('meTag').appendChild(b);setTimeout(()=>b.remove(),2600)}}
@@ -379,7 +378,10 @@ function claimSeat(u,si){
 let firstSync=true;
 function applyPeer(s){
   let u=remotes.get(s.id),fresh=false;
+  if(u)u.goneAt=0;
+  if(u&&u.t&&s.t&&s.t<u.t)return; // 이미 받은 더 새로운 상태가 있으면 무시
   if(!u){u={id:s.id,remote:true,where:'out',hall:'hall',seat:null,px:28,py:100,animal:'cat',shirt:'#ffd98a'};remotes.set(s.id,u);fresh=true}
+  u.t=s.t||u.t;u.goneAt=0;
   const was={where:u.where,hall:u.hall,seat:u.seat,px:u.px,py:u.py};
   Object.assign(u,{name:s.name||'익명',goal:s.goal||'',state:s.state,sAt:s.sAt||0,
     ms:(s.ms||0)+(s.state==='study'&&s.where==='seat'?Math.max(0,(Date.now()-(s.msAt||Date.now()))/1000):0)});
@@ -411,12 +413,20 @@ function applyPeer(s){
     if(was.where==='out')toast(`${u.name} 님이 들어왔어요`);
   }else walk(u,was.where==='seat'?[from,{x:from.x,y:laneOf(was.seat)},to]:[from,to],false,null);
 }
+// 잠깐 연결이 끊긴 사람(휴대폰 화면 꺼짐 등)은 바로 지우지 않고 잠시 기다려요
+const GRACE_SEAT=120000,GRACE_LOUNGE=45000;
+function dropPeer(k){const u=remotes.get(k);if(!u)return;walkers=walkers.filter(w=>w.u!==u);freeSeatOf(u);remotes.delete(k)}
 Net.on('sync',list=>{
-  const ids=new Set(list.map(s=>s.id));
-  remotes.forEach((u,k)=>{if(!ids.has(k)){walkers=walkers.filter(w=>w.u!==u);freeSeatOf(u);remotes.delete(k)}});
+  const ids=new Set(list.map(s=>s.id)),now=Date.now();
+  remotes.forEach((u,k)=>{if(!ids.has(k)&&!u.goneAt&&u.where!=='out')u.goneAt=now;if(!ids.has(k)&&u.where==='out')dropPeer(k)});
   list.forEach(applyPeer);firstSync=false;
   renderSeats();
 });
+Net.on('peer',s=>{applyPeer(s);firstSync=false;renderSeats()});
+Net.on('bye',k=>{dropPeer(k);renderSeats()});
+setInterval(()=>{const now=Date.now();let ch=false;
+  remotes.forEach((u,k)=>{if(u.goneAt&&now-u.goneAt>(u.where==='seat'?GRACE_SEAT:GRACE_LOUNGE)){dropPeer(k);ch=true}});
+  if(ch)renderSeats()},5000);
 Net.on('event',p=>{
   if(p.k!=='cheer')return;
   const u=remotes.get(p.from);
