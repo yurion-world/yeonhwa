@@ -1110,7 +1110,7 @@ function drawRest(v){
     if(k==='tower')o.push([Y,()=>G.port?scaled(1.12,X-8,Y-100,72,108,X+24,Y,()=>catTower(X,Y,v.now)):catTower(X,Y,v.now)]);
     else if(k==='case')o.push([Y,()=>bookcase(X,Y)]);
     else if(k==='snack')o.push([Y+34,()=>cafeCounter(X,Y,991+n*37)]);
-    else if(k==='shelf')o.push([Y,()=>bookcase(X+11,Y)]); // 라운지와 같은 낮은 원목 선반
+    else if(k==='shelf')o.push([Y,()=>scaled(1.2,X+5,Y-46,52,52,X+30,Y,()=>bookcase(X+11,Y))]); // 라운지와 같은 선반, 휴게실에서는 20% 크게
     else if(k==='couch')o.push([Y+30,()=>couch(X,Y,RL.items[n][3],RL.items[n][4])]);
     else if(k==='board')o.push([Y,()=>noteBoard(X,Y,577+n*13)]);
     else if(k==='fire')o.push([Y+4,()=>campfire(X,Y,t+n)]);
