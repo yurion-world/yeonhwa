@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&family=Gaegu:wght@400;700&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
-<link rel="stylesheet" href="skins/cozy.css?v=20261130f">
+<link rel="stylesheet" href="skins/cozy.css?v=20261130i">
 <style>
 /* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
    IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
@@ -247,6 +247,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pop button{text-align:left;min-height:40px;border:2px solid var(--line);background:var(--sheet);padding:5px 9px;font-family:var(--f-display);font-size:15px}
 .pop button:hover{border-color:var(--accent)}
 .toast{position:fixed;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;font-family:var(--f-display);font-size:16px;padding:8px 14px;box-shadow:4px 4px 0 rgba(0,0,0,.25);max-width:calc(100% - 32px);pointer-events:none}
+/* 휴대폰 세로 화면: 방이 화면을 꽉 채우고, 아래엔 타이머와 버튼만 */
+body.port .stage{background:#e3b27a;overflow:hidden}
+body.port .clock,body.port .count,body.port #myPill,body.port .acct,body.port .goal,body.port .goalform,body.port #myNote{display:none!important}
+body.port .hud{display:block;padding-top:10px}
+body.port .hud .grp:first-child{display:block}
+body.port .bigtime{font-size:44px}
+body.port .hud .grp:not(:first-child){display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:10px}
+body.port .hud .btn{min-height:48px;font-size:18px}
+body.port .roomtitle{font-size:17px}
 @media (max-width:640px){.count,.chip{display:none}.bar{gap:8px;flex-wrap:nowrap}.bar h1{font-size:19px;margin-right:auto}.tool span{display:none}.tool{padding:3px 6px}.clock{font-size:22px}.hud{gap:6px 10px}.bigtime{font-size:28px}.hud .tip{display:none}.goal{padding:2px 3px 2px 8px}#goalText{font-size:16px;max-width:120px}.btn{min-height:40px;padding:4px 12px;font-size:16px}.acct{margin-left:0}}
 /* 휴게실: 라운지 오른쪽 카펫으로 들어가는 방 */
 .rest-tag{font-size:13px;padding:0 6px;z-index:2}
@@ -462,10 +471,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="skins/cozy.js?v=20261130f"></script>
-<script src="vendor/supabase.js?v=20261130f"></script>
-<script src="net.js?v=20261130f"></script>
-<script src="app.js?v=20261130f"></script>
-<script src="music.js?v=20261130f"></script>
+<script src="skins/cozy.js?v=20261130i"></script>
+<script src="vendor/supabase.js?v=20261130i"></script>
+<script src="net.js?v=20261130i"></script>
+<script src="app.js?v=20261130i"></script>
+<script src="music.js?v=20261130i"></script>
 </body>
 </html>

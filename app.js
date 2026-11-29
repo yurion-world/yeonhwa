@@ -7,7 +7,9 @@
 const $=id=>document.getElementById(id);
 const CFG={normal:{check:7200,resp:180,drowsy:1800},demo:{check:15,resp:8,drowsy:15}};
 let cfg=CFG.normal; // 시연 모드는 꺼 둠 (켜려면 CFG.demo)
-const H=3600,M=60,HH=232;
+const H=3600,M=60;
+// 방 크기와 라운지 위치. PC(가로)는 232 높이 고정, 휴대폰 세로 화면은 화면을 꽉 채우는 세로 배치(3자리 × 4줄)
+let HH=232,PORT=false,LY=100,LMIN=60,LMAX=140,RMIN=44,RMAX=186,PR=null;
 let W=320;
 const SIM_ALL=[
  {seat:0,name:'새벽공부곰',animal:'bear',goal:'공무원 국어',shirt:'#9ec5ff',state:'study',ms:2*H+13*M},
@@ -27,9 +29,29 @@ const seats=Array(12).fill(null);
 sims.forEach(s=>seats[s.seat]=s);
 const me={name:'',goal:'',provider:'',animal:'cat',shirt:'#ffd98a',isMe:true,
   where:'out',state:'out',seat:null,inRest:false,res:null,px:160,py:100,ms:0,pending:0,prompt:false,next:0,resp:0,drowsy:0,log:[]};
-const pos=i=>{const sp=(W-20)/6;return {x:Math.round(10+(i%6)*sp+(sp-42)/2),y:i<6?16:180,flip:i>=6}};
+const pos=i=>{
+  if(!PORT){const sp=(W-20)/6;return {x:Math.round(10+(i%6)*sp+(sp-42)/2),y:i<6?16:180,flip:i>=6}}
+  const sp=(W-12)/3;return {x:Math.round(6+(i%3)*sp+(sp-42)/2),y:[PR.t0,PR.t1,PR.b0,PR.b1][Math.floor(i/3)],flip:i>=6};
+};
+// 세로 화면: 책상 사이 빈 틈(세로 길)로 위아래를 오가요
+const gapX=x=>{if(!PORT)return x;const sp=(W-12)/3;let best=x,bd=1e9;for(let k=0;k<=3;k++){const g=Math.min(W-14,Math.max(14,Math.round(6+k*sp))),d=Math.abs(g-x);if(d<bd){bd=d;best=g}}return best};
+// 자리까지 걷는 길: (자리에서 일어나 통로로) → (세로 길로 위아래 이동) → (그 줄 통로) → 자리
+function seatPath(from,si,fromSeat){
+  const pts=[from];
+  if(fromSeat!=null){pts.push({x:from.x,y:laneOf(fromSeat)})}
+  const last=()=>pts[pts.length-1];
+  if(si==null)return pts;
+  const a=seatAnchor(si),ln=laneOf(si);
+  if(PORT&&Math.abs(last().y-ln)>2){const g=gapX((last().x+a.x)/2);pts.push({x:g,y:last().y},{x:g,y:ln})}
+  pts.push({x:a.x,y:ln},a);return pts;
+}
+function loungePath(from,fromSeat,to){
+  const pts=[from];
+  if(fromSeat!=null){pts.push({x:from.x,y:laneOf(fromSeat)});if(PORT){const l=pts[pts.length-1],g=gapX(l.x);pts.push({x:g,y:l.y},{x:g,y:to.y})}}
+  pts.push(to);return pts;
+}
 const seatAnchor=i=>{const p=pos(i);return {x:p.x+21,y:p.flip?p.y-13:p.y+15}};
-const laneOf=i=>i<6?66:146;
+const laneOf=i=>{if(!PORT)return i<6?66:146;const r=Math.floor(i/3);return r===0?PR.t0+38:r===1?PR.t1+38:r===2?PR.b0-26:PR.b1-26};
 const cv=$('room');Skin.attach(cv);
 function rnd(seed){let s=seed;return ()=>(s=(s*9301+49297)%233280)/233280}
 
@@ -100,7 +122,7 @@ function catPoke(){
 setInterval(()=>{if(!animOn&&!deskOn&&!document.hidden)drawRoom(frame)},100);
 // 책상 화면: 촛불이 일렁이도록 자주 다시 그림
 setInterval(()=>{if(deskOn&&!document.hidden)drawDesk(frame)},140);
-function onCat(lx,ly){const C=W/2,Y=104;return Math.abs(lx-C)<16&&ly>Y-14&&ly<Y+16}
+function onCat(lx,ly){const C=W/2,Y=LY+4;return Math.abs(lx-C)<16&&ly>Y-14&&ly<Y+16}
 function anim(){drawRoom(frame);if(walkers.length)requestAnimationFrame(anim);else animOn=false}
 function placeMeTag(){
   const t=$('meTag');let p=null;
@@ -126,10 +148,9 @@ function moveMe(target,si,then){
   if(fromSeat!==null){seats[fromSeat]=null;me.prompt=false;me.pending=0;$('check').hidden=true}
   if(me.res!==null&&seats[me.res]===me)seats[me.res]=null;
   me.res=null;me.arriving=false;
-  const pts=[start];
-  if(fromSeat!==null)pts.push({x:start.x,y:laneOf(fromSeat)});
-  if(si!==null){const a=seatAnchor(si);pts.push({x:a.x,y:laneOf(si)},a);seats[si]=me;me.arriving=true;me.res=si;me.target=null;me.sAt=Date.now()}
-  else{pts.push(target);me.target=target}
+  let pts;
+  if(si!==null){pts=seatPath(start,si,fromSeat);seats[si]=me;me.arriving=true;me.res=si;me.target=null;me.sAt=Date.now()}
+  else{pts=loungePath(start,fromSeat,target);me.target=target}
   me.where='walk';me.seat=null;
   walk(me,pts,false,()=>{
     me.target=null;
@@ -140,7 +161,7 @@ function moveMe(target,si,then){
 }
 function enterRoom(){
   me.where='walk';me.state='lounge';me.ms=me.ms||0;
-  const p={x:28,y:100},st0={x:4,y:100};
+  const p={x:28,y:LY},st0={x:4,y:LY};
   walk(me,[st0,p],false,()=>{me.where='lounge';me.px=p.x;me.py=p.y;toast('바닥을 누르면 걸어가고, 빈자리를 누르면 앉아요')});
   renderSeats();renderMe();
 }
@@ -158,12 +179,12 @@ $('room').addEventListener('click',e=>{
   if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 닉네임을 정해 주세요');return}
   const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;
   if(!me.inRest&&onCat(lx,ly)){catPoke();return}
-  if(Skin.drawRest&&ly>90&&ly<144){
-    if(!me.inRest&&lx>W-46&&lx<W-10){moveMe({x:W-28,y:100},null,enterRest);return}
-    if(me.inRest&&lx>10&&lx<46){moveMe({x:28,y:100},null,exitRest);return}
+  if(Skin.drawRest&&ly>LY-10&&ly<LY+44){
+    if(!me.inRest&&lx>W-46&&lx<W-10){moveMe({x:W-28,y:LY},null,enterRest);return}
+    if(me.inRest&&lx>10&&lx<46){moveMe({x:28,y:LY},null,exitRest);return}
   }
   if(me.inRest&&Skin.restBoard){const b=Skin.restBoard;if(lx>=b.x&&lx<=b.x+b.w&&ly>=b.y&&ly<=b.y+b.h){openNotes();return}}
-  const t={x:Math.round(Math.min(W-22,Math.max(22,lx))),y:Math.round(Math.min(me.inRest?186:140,Math.max(me.inRest?44:60,ly-20)))};
+  const t={x:Math.round(Math.min(W-22,Math.max(22,lx))),y:Math.round(Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,ly-20)))};
   moveMe(t,null);
 });
 
@@ -180,7 +201,7 @@ function buildSeats(){
 }
 function placeSeats(){
   const rl=$('restLabel'),rb=$('restBack');
-  if(rl){rl.style.left=((W-28)/W*100)+'%';rl.style.top=(88/HH*100)+'%';rb.style.left=(28/W*100)+'%';rb.style.top=(88/HH*100)+'%'}
+  if(rl){rl.style.left=((W-28)/W*100)+'%';rl.style.top=((LY-12)/HH*100)+'%';rb.style.left=(28/W*100)+'%';rb.style.top=((LY-12)/HH*100)+'%'}
   seatEls.forEach((b,i)=>{const {x:dx,y:dt,flip}=pos(i);
     b.style.left=((dx-2)/W*100)+'%';b.style.top=((flip?dt-26:dt-2)/HH*100)+'%';
     b.style.width=(46/W*100)+'%';b.style.height=((flip?46:40)/HH*100)+'%'});
@@ -322,8 +343,7 @@ function joinSim(){
   if(seatedSims().length>=SIM_MAX||empty.length<2||!simPool.length)return;
   const i=empty[Math.floor(Math.random()*empty.length)],n=simPool.shift();
   const s={...n,seat:i,state:'study',ms:0,arriving:true};sims.push(s);seats[i]=s;
-  const a=seatAnchor(i),from={x:4,y:100};
-  walk(s,[from,{x:30,y:100},{x:30,y:laneOf(i)},{x:a.x,y:laneOf(i)},a],false,()=>bubble(i,'잘 부탁해요'));
+  walk(s,[{x:4,y:LY},...seatPath({x:30,y:LY},i,null)],false,()=>bubble(i,'잘 부탁해요'));
   toast(`${s.name} 님이 입장했어요`);renderSeats();
 }
 function retireSim(s){
@@ -335,7 +355,7 @@ function leaveSim(){
   const c=seatedSims().filter(s=>!s.arriving);if(!c.length)return;
   const s=c[Math.floor(Math.random()*c.length)],i=s.seat,a=seatAnchor(i);
   seats[i]=null;retireSim(s);bubble(i,'수고했어요');
-  if(!me.inRest)walk(s,[a,{x:a.x,y:laneOf(i)},{x:30,y:laneOf(i)},{x:30,y:100},{x:4,y:100}],false,null);
+  if(!me.inRest)walk(s,[...loungePath(a,i,{x:30,y:LY}),{x:4,y:LY}],false,null);
   renderSeats();
 }
 let balT=0;
@@ -352,7 +372,7 @@ function pub(){
   const where=me.where==='out'||!me.name?'out':me.where==='seat'?'seat':'lounge';
   const tgt=me.target||{x:me.px,y:me.py},seat=me.where==='seat'?me.seat:me.res;
   Net.update({name:me.name,goal:me.goal,where,hall:me.inRest?'rest':'hall',seat:where==='out'?null:(seat==null?null:seat),
-    state:me.where==='seat'?me.state:(me.onBreak?'break':'lounge'),sAt:me.sAt||0,at:JOIN_AT,xr:+(tgt.x/W).toFixed(4),y:Math.round(tgt.y),ms:Math.floor(me.ms),msAt:Date.now()});
+    state:me.where==='seat'?me.state:(me.onBreak?'break':'lounge'),sAt:me.sAt||0,at:JOIN_AT,xr:+(tgt.x/W).toFixed(4),y:Math.round(tgt.y),dy:Math.round(tgt.y-LY),ms:Math.floor(me.ms),msAt:Date.now()});
 }
 function standers(here){
   const out=[];remotes.forEach(u=>{if(u.where==='lounge'&&u.hall===here&&!walkers.some(w=>w.u===u))out.push({u,x:u.px,y:u.py})});return out;
@@ -382,7 +402,7 @@ function applyPeer(s){
   let u=remotes.get(s.id),fresh=false;
   if(u)u.goneAt=0;
   if(u&&u.t&&s.t&&s.t<u.t)return; // 이미 받은 더 새로운 상태가 있으면 무시
-  if(!u){u={id:s.id,remote:true,where:'out',hall:'hall',seat:null,px:28,py:100,animal:'cat',shirt:'#ffd98a'};remotes.set(s.id,u);fresh=true}
+  if(!u){u={id:s.id,remote:true,where:'out',hall:'hall',seat:null,px:28,py:LY,animal:'cat',shirt:'#ffd98a'};remotes.set(s.id,u);fresh=true}
   u.t=s.t||u.t;u.goneAt=0;
   const was={where:u.where,hall:u.hall,seat:u.seat,px:u.px,py:u.py};
   Object.assign(u,{name:s.name||'익명',goal:s.goal||'',state:s.state,sAt:s.sAt||0,
@@ -397,23 +417,23 @@ function applyPeer(s){
     if(was.seat!=null&&was.seat!==s.seat&&seats[was.seat]===u)seats[was.seat]=null;
     const from=pos0(),a=seatAnchor(s.seat);u.seat=s.seat;u.hall='hall';u.where='seat';cancel();
     const near=was.where!=='out'&&was.hall==='hall';
-    if(show&&here==='hall'){u.arriving=true;const pts=near?[from,{x:from.x,y:laneOf(s.seat)},{x:a.x,y:laneOf(s.seat)},a]:[{x:4,y:100},{x:30,y:100},{x:30,y:laneOf(s.seat)},{x:a.x,y:laneOf(s.seat)},a];
+    if(show&&here==='hall'){u.arriving=true;const pts=near?seatPath(from,s.seat,was.where==='seat'?was.seat:null):[{x:4,y:LY},...seatPath({x:30,y:LY},s.seat,null)];
       walk(u,pts,false,()=>{u.arriving=false;if(!near)bubble(s.seat,'잘 부탁해요')});if(!near)toast(`${u.name} 님이 입장했어요`)}
     return;
   }
   // 라운지·휴게실에 서 있거나 걸어가는 중
   freeSeatOf(u);u.seat=null;u.arriving=false;
-  const to={x:Math.round(Math.min(W-22,Math.max(22,s.xr!=null?s.xr*W:(s.x||28)))),y:s.y||100},hall=s.hall||'hall';
+  const ty=s.dy!=null?LY+s.dy:(s.y||LY),to={x:Math.round(Math.min(W-22,Math.max(22,s.xr!=null?s.xr*W:(s.x||28)))),y:Math.round((s.hall||'hall')==='rest'?Math.min(RMAX,Math.max(RMIN,ty)):Math.min(LMAX,Math.max(LMIN,ty)))},hall=s.hall||'hall';
   const moved=to.x!==was.px||to.y!==was.py||hall!==was.hall||was.where!=='lounge';
   u.where='lounge';
   if(!moved)return;
   const from=pos0();cancel();u.hall=hall;u.px=to.x;u.py=to.y;
   if(!show||hall!==here)return;
   if(was.where==='out'||was.hall!==hall){
-    const door=hall==='rest'?{x:28,y:100}:(was.hall==='rest'?{x:W-28,y:100}:{x:4,y:100});
+    const door=hall==='rest'?{x:28,y:LY}:(was.hall==='rest'?{x:W-28,y:LY}:{x:4,y:LY});
     walk(u,[door,to],hall==='rest'||was.hall==='rest',null);
     if(was.where==='out')toast(`${u.name} 님이 들어왔어요`);
-  }else walk(u,was.where==='seat'?[from,{x:from.x,y:laneOf(was.seat)},to]:[from,to],false,null);
+  }else walk(u,was.where==='seat'?loungePath(from,was.seat,to):[from,to],false,null);
 }
 // 잠깐 연결이 끊긴 사람(휴대폰 화면 꺼짐 등)은 바로 지우지 않고 잠시 기다려요
 const GRACE_SEAT=120000,GRACE_LOUNGE=45000;
@@ -459,18 +479,27 @@ function tick(){
 
 /* ---------- 화면 크기에 맞추기 ---------- */
 let lastW=0;
+// 세로 화면 배치 계산: 위 2줄(뒷모습) · 가운데 라운지 · 아래 2줄(앞모습)
+function portGeo(){const TOP=52;PR={t0:TOP,t1:TOP+66,b1:HH-52,b0:HH-118};LMIN=PR.t1+44;LMAX=PR.b0-40;LY=Math.round((LMIN+LMAX)/2);RMIN=56;RMAX=HH-46}
+function landGeo(){PR=null;LY=100;LMIN=60;LMAX=140;RMIN=44;RMAX=186}
 function layout(){
-  const st=$('stage'),sh=st.clientHeight,sw=st.clientWidth;
-  // 스킨이 1배 픽셀이면 정수 배율로만 확대해요 (모든 픽셀이 같은 크기)
-  let s=Skin.scale===1?Math.max(2,Math.floor(sh/HH)):Math.max(1.6,sh/HH),nw=Math.floor(sw/s);
-  nw=Math.max(300,Math.min(520,nw));
-  if(nw!==W||!lastW){
+  const st=$('stage');
+  const port=innerWidth<640&&innerHeight>innerWidth*1.1;
+  document.body.classList.toggle('port',port);
+  const sh=st.clientHeight,sw=st.clientWidth;
+  let s,nw,nh;
+  if(port){s=Math.min(sw/230,sh/392);nw=Math.floor(sw/s);nh=Math.floor(sh/s)}
+  else{nh=232;s=Skin.scale===1?Math.max(2,Math.floor(sh/nh)):Math.max(1.6,sh/nh);nw=Math.max(300,Math.min(520,Math.floor(sw/s)))}
+  if(nw!==W||nh!==HH||port!==PORT||!lastW){
     walkers.forEach(w=>{w.u.arriving=false;w.done&&w.done()});walkers=[];
-    W=nw;Skin.resize(W,HH);placeSeats();
-    me.px=Math.min(W-22,Math.max(22,me.px));
+    const fx=me.px/W,fy=me.py-LY;
+    PORT=port;W=nw;HH=nh;if(PORT)portGeo();else landGeo();
+    Skin.resize(W,HH,{port:PORT,LY,LMIN,LMAX,TOP:PORT?48:0,fig:PORT?1.1:1});placeSeats();
+    me.px=Math.min(W-22,Math.max(22,Math.round(fx*W)));me.py=Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,LY+fy));
+    remotes.forEach(u=>{if(u.where==='lounge'){u.py=Math.min(LMAX,Math.max(LMIN,u.py))}});
   }
   lastW=sw;
-  {const tt=$('roomTitle'),r=st.getBoundingClientRect(),off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(r.top+Math.max(3,off/2-15))+'px'}
+  {const tt=$('roomTitle'),r=st.getBoundingClientRect(),off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(r.top+(port?32:Math.max(3,off/2-15)))+'px'}
   const m=$('map');m.style.setProperty('--zs',s);m.style.width=Math.round(W*s)+'px';m.style.height=Math.round(HH*s)+'px';
   renderSeats();
   st.scrollLeft=deskOn?0:(st.scrollWidth-st.clientWidth)/2;
@@ -543,13 +572,13 @@ $('btnWake').onclick=wake;
 $('btnMain').onclick=()=>{
   if(!me.name){showLogin();return}
   if(me.onBreak&&me.where!=='seat'&&me.where!=='out'){backToStudy();return}
-  if(me.inRest){if(me.where!=='walk')moveMe({x:28,y:100},null,exitRest);return}
+  if(me.inRest){if(me.where!=='walk')moveMe({x:28,y:LY},null,exitRest);return}
   const st=me.where==='seat'?me.state:me.where;
   if(st==='out'){enterRoom();return}
   if(st==='study'&&!me.prompt){startBreak();return}
   else if(st==='break'){me.state='study';me.next=Math.max(me.next,1);toast('다시 집중 시작!')}
   else if(st==='drowsy'){wake();return}
-  else if(Skin.drawRest&&(st==='lounge'||st==='walk')){moveMe({x:W-28,y:100},null,enterRest);return}
+  else if(Skin.drawRest&&(st==='lounge'||st==='walk')){moveMe({x:W-28,y:LY},null,enterRest);return}
   else if(st==='lounge'||st==='walk'){
     const p=myPos();let best=-1,bd=1e9;
     seats.forEach((u,i)=>{if(u)return;const a=seatAnchor(i),d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;best=i}});
@@ -562,25 +591,25 @@ function startBreak(){
   const si=me.seat;if(si==null)return;
   recEvent('breaks');if(deskOn)hideDesk();
   me.onBreak=true;me.lastSeat=si;
-  const a=seatAnchor(si);moveMe({x:Math.round(Math.min(W-24,Math.max(24,a.x))),y:si<6?84:124},null);
+  const a=seatAnchor(si);moveMe({x:Math.round(Math.min(W-24,Math.max(24,a.x))),y:si<6?LMIN+24:LMAX-16},null);
   toast('편하게 쉬고 오세요. 공부 시간은 멈춰요');
 }
 // 다시 공부하기: 원래 자리가 비어 있으면 그 자리로, 아니면 가까운 빈자리로. 꽉 찼으면 기다려요.
 function backToStudy(){
   if(me.where==='walk'&&!me.inRest)return;
   let si=me.lastSeat;
-  if(si==null||seats[si]){const p=me.inRest?{x:W-28,y:100}:myPos();let bd=1e9;si=-1;
+  if(si==null||seats[si]){const p=me.inRest?{x:W-28,y:LY}:myPos();let bd=1e9;si=-1;
     seats.forEach((u,i)=>{if(u)return;const a=seatAnchor(i),d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;si=i}})}
   if(si<0){toast('지금은 빈자리가 없어요. 자리가 나면 다시 눌러 주세요');return}
-  if(me.inRest){if(me.where==='walk')return;moveMe({x:28,y:100},null,()=>exitRest(()=>backToStudy()));return}
+  if(me.inRest){if(me.where==='walk')return;moveMe({x:28,y:LY},null,()=>exitRest(()=>backToStudy()));return}
   moveMe(null,si);
 }
 function leaveToLounge(kicked,quiet){
   if(me.where!=='seat'&&me.res==null&&me.onBreak){me.onBreak=false;renderSeats();renderMe();if(!quiet)leaveSummary(kicked);return}
   const si=me.where==='seat'?me.seat:me.res;
-  const a=si!=null?seatAnchor(si):{x:28,y:100};
+  const a=si!=null?seatAnchor(si):{x:28,y:LY};
   free();
-  me.where='lounge';me.state='lounge';me.px=Math.round(a.x);me.py=si!=null?laneOf(si):100;
+  me.where='lounge';me.state='lounge';me.px=Math.round(a.x);me.py=si!=null?Math.min(LMAX,Math.max(LMIN,laneOf(si))):LY;
   renderSeats();renderMe();if(!quiet)leaveSummary(kicked);
 }
 $('btnLeave').onclick=()=>leaveToLounge(false);
@@ -620,13 +649,13 @@ function roomFade(name,swap){
 function enterRest(){roomFade('휴게실',enterRestNow)}
 function enterRestNow(){
   me.inRest=true;$('map').classList.add('resting');me.where='walk';
-  walk(me,[{x:28,y:100},{x:56,y:108}],true,()=>{me.where='lounge';me.px=56;me.py=108});
+  walk(me,[{x:28,y:LY},{x:56,y:LY+8}],true,()=>{me.where='lounge';me.px=56;me.py=LY+8});
   toast('휴게실에 왔어요. 여기서는 공부 시간이 쌓이지 않아요');renderSeats();renderMe();setTimeout(restTalk,600);
 }
 function exitRest(then){roomFade('스터디홀',()=>exitRestNow(then))}
 function exitRestNow(then){
   me.inRest=false;$('map').classList.remove('resting');document.querySelectorAll('.ranchor').forEach(el=>el.remove());
-  me.where='walk';walk(me,[{x:W-28,y:100},{x:W-56,y:104}],true,()=>{me.where='lounge';me.px=W-56;me.py=104;if(then)then()});
+  me.where='walk';walk(me,[{x:W-28,y:LY},{x:W-56,y:LY+4}],true,()=>{me.where='lounge';me.px=W-56;me.py=LY+4;if(then)then()});
   toast('스터디홀로 돌아왔어요');renderSeats();renderMe();
 }
 
@@ -785,9 +814,9 @@ function drawDesk(f){
   $('deskZ').hidden=true; // Zzz는 캔버스에 픽셀로 그려요
 }
 function randLounge(){
-  for(let k=0;k<30;k++){const p={x:Math.round(W*.22+Math.random()*W*.56),y:Math.round(64+Math.random()*64)};
-    if(Math.abs(p.x-W/2)<22&&p.y>80&&p.y<118)continue;return p}
-  return {x:Math.round(W/2)+44,y:112};
+  for(let k=0;k<30;k++){const p={x:Math.round(W*.22+Math.random()*W*.56),y:Math.round(LMIN+4+Math.random()*(LMAX-LMIN-12))};
+    if(Math.abs(p.x-W/2)<22&&p.y>LY-20&&p.y<LY+18)continue;return p}
+  return {x:Math.round(W/2)+44,y:LY+12};
 }
 
 window.addEventListener('resize',()=>{if(deskOn){deskFit()}});

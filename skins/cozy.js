@@ -5,7 +5,7 @@
    화면에는 정수 배율로 확대해요. 약속된 이름(Skin.*)은 픽셀 1차 스킨과 같아요.
    ===================================================================== */
 const Skin=(()=>{
-let W=320,HH=232;
+let W=320,HH=232,G={port:false,LY:100,LMIN:60,LMAX:140,TOP:0};
 const DW=240,DH=135,H=3600;
 const EYE='#3a2440';
 const hx2=h=>{const n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255]};
@@ -315,7 +315,7 @@ const bg=document.createElement('canvas');
 function floorTiles(g0){
   const pl=['#e3b27a','#e8ba84','#dda96f','#ebc18d'],seam='#b9824f',hi='#f6d6a6',grain='#d29d63',knot='#a8703f';
   const r=rnd(3);
-  for(let row=0,j=10;j<222;j+=8,row++){
+  for(let row=0,j=10;j<HH-10;j+=8,row++){
     for(let s0=8-((row*29)%48);s0<W-8;s0+=48){
       const a=Math.max(8,s0),b=Math.min(W-8,s0+48);
       R(pl[(row*7+Math.floor((s0+48)/48))&3],a,j,b-a,8);
@@ -326,15 +326,15 @@ function floorTiles(g0){
   }
   // 벽 쪽 그늘 (디더링)
   for(let k=8;k<W-8;k++){R('rgba(90,45,35,.18)',k,10,1,2);if(k%2)R('rgba(90,45,35,.1)',k,12,1,1)}
-  for(let j=10;j<222;j++){R('rgba(90,45,35,.14)',8,j,2,1);R('rgba(90,45,35,.14)',W-10,j,2,1);if(j%2){R('rgba(90,45,35,.08)',10,j,1,1);R('rgba(90,45,35,.08)',W-11,j,1,1)}}
+  for(let j=10;j<HH-10;j++){R('rgba(90,45,35,.14)',8,j,2,1);R('rgba(90,45,35,.14)',W-10,j,2,1);if(j%2){R('rgba(90,45,35,.08)',10,j,1,1);R('rgba(90,45,35,.08)',W-11,j,1,1)}}
 }
 function walls(){
   const wl=['#4f3226','#6b4430','#8c5a3c','#b07a50','#d6a774'];
   R(wl[1],0,0,W,10);R(wl[2],0,2,W,6);R(wl[3],0,2,W,1);R(wl[4],0,1,W,1);R(wl[0],0,9,W,1);
   for(let i=6;i<W;i+=24){R(wl[1],i,3,1,5)}
-  R(wl[1],0,0,8,232);R(wl[2],2,0,4,232);R(wl[3],2,10,1,212);R(wl[0],7,10,1,212);
-  R(wl[1],W-8,0,8,232);R(wl[2],W-6,0,4,232);R(wl[3],W-6,10,1,212);R(wl[0],W-8,10,1,212);
-  R(wl[1],0,222,W,10);R(wl[3],0,223,W,1);R(wl[4],0,222,W,1);R(wl[0],8,221,W-16,1);
+  R(wl[1],0,0,8,HH);R(wl[2],2,0,4,HH);R(wl[3],2,10,1,HH-20);R(wl[0],7,10,1,HH-20);
+  R(wl[1],W-8,0,8,HH);R(wl[2],W-6,0,4,HH);R(wl[3],W-6,10,1,HH-20);R(wl[0],W-8,10,1,HH-20);
+  R(wl[1],0,HH-10,W,10);R(wl[3],0,HH-9,W,1);R(wl[4],0,HH-10,W,1);R(wl[0],8,HH-11,W-16,1);
 }
 function patternRug(X,Y,w,h,cols,round){
   const [edge,base,mid,light,accent]=cols;
@@ -496,6 +496,10 @@ function vintageRug(X,Y,w,h){
 // 겹치지 않게 흩어 놓기 (화면 너비마다 같은 배치)
 function scatter(cx){
   const r=rnd(4021+W*3),placed=[],out=[];
+  const L=G.LY;
+  if(G.port){ // 세로 화면: 러그 오른쪽 아래 책장, 화분은 빈 곳에
+    bookcase(cx+6,L+56);potPlantRose(cx-48,L+42);potPlantOrange(cx+52,L-12);potPlantLeaf(cx-46,L-14);return; // 책장은 러그 아래, 카펫과 겹치지 않게
+  }
   const avoid=[[cx-46,84,92,52],[0,0,50,HH],[W-50,0,50,HH]];
   const items=[['case',50,44],['rose',16,22],['orange',16,22]];
   if(W>440)items.push(['rose',16,22]);
@@ -520,15 +524,16 @@ function drawBg(){
   floorTiles();walls();
   const cx=Math.round(W/2);
   // 라운지 러그 (둥근 패턴 러그) + 고양이 방석
-  soft(cx+1,113,70,30,.18);
-  patternRug(cx-34,97,68,30,['#5e7a4a','#9cb57a','#7d9a5e','#d8d9a8','#f2e6b8'],true);
-  soft(cx,117,26,5,.2);
-  {const cw=26,ch=9,X=cx-13,Y=109;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const nx=(i+.5-cw/2)/(cw/2),ny=(j+.5-ch/2)/(ch/2);const d=nx*nx+ny*ny;if(d>1)continue;R(d>.78?PAL.r:(j<3&&i<cw*.55?PAL.P:(j>ch-3?'#e86f8b':PAL.p)),X+i,Y+j,1,1)}
+  const L=G.LY;
+  soft(cx+1,L+13,70,30,.18);
+  patternRug(cx-34,L-3,68,30,['#5e7a4a','#9cb57a','#7d9a5e','#d8d9a8','#f2e6b8'],true);
+  soft(cx,L+17,26,5,.2);
+  {const cw=26,ch=9,X=cx-13,Y=L+9;for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const nx=(i+.5-cw/2)/(cw/2),ny=(j+.5-ch/2)/(ch/2);const d=nx*nx+ny*ny;if(d>1)continue;R(d>.78?PAL.r:(j<3&&i<cw*.55?PAL.P:(j>ch-3?'#e86f8b':PAL.p)),X+i,Y+j,1,1)}
    [[X+6,Y+4],[X+19,Y+4],[X+13,Y+2]].forEach(([a,b])=>R(PAL.r,a,b,1,1))}
   // 입구 러그 (빈티지 페르시안 카펫)
-  vintageRug(16,96,24,42);
+  vintageRug(16,L-4,24,42);
   // 휴게실로 가는 카펫 (오른쪽)
-  vintageRug(W-40,96,24,42);
+  vintageRug(W-40,L-4,24,42);
   // 책장 · 화분 (겹치지 않게 흩어 놓기)
   scatter(cx);
   x=keep;
@@ -536,10 +541,13 @@ function drawBg(){
 
 /* ---------- 걷는 모습 ---------- */
 function sparkle(px,py,k){const r=2+Math.round(k*6);[[-r,0],[r,0],[0,-r],[0,r]].forEach(([a,b])=>R(PAL.Y,px+a,py+b,1,1));R(PAL.y,px-1,py,3,1);R(PAL.y,px,py-1,1,3)}
+// 서 있거나 걷는 캐릭터: 세로 화면에서는 조금 크게 (발 위치는 그대로)
+function SF(name,X,Y){const c=SPR[name];if(!c)return;const k=G.fig||1;if(k===1){x.drawImage(c,X,Y);return}
+  const w=Math.round(c.width*k),h=Math.round(c.height*k);x.drawImage(c,Math.round(X-(w-c.width)/2),Math.round(Y-(h-c.height)),w,h)}
 function figure(u,px,py,up,step){
-  soft(px,py+21,14,3,.22);
+  soft(px,py+21,Math.round(14*(G.fig||1)),3,.22);
   const fr=step===1?1:step===2?2:0,bob=step?1:0;
-  S(up?`kuB_${fr}`:`kuF_open_${fr}`,px-9,py-bob);
+  SF(up?`kuB_${fr}`:`kuF_open_${fr}`,px-9,py-bob);
 }
 function target(t){const tx=t.x,ty=t.y+21;R(PAL.v,tx-3,ty,7,1);R(PAL.v,tx,ty-3,1,7);R(PAL.V,tx-1,ty-1,3,3)}
 
@@ -634,14 +642,14 @@ let ZS=[];
 function zStream(X,Y,id){ZS.push({x:X,y:Y,id})}
 function sitCat(name,cx,base,now){const X=cx-6,Y=base-12;waveTail(X+10,Y+11,now,11,.6);S(name,X,Y)}
 function kitty(f,CAT,now){
-  const C=Math.round(W/2),base=116;
+  const C=Math.round(W/2),base=G.LY+16;
   const t=CAT.start?(now-CAT.start)/1000:99;
   let cx=C,bubbleOn=CAT.pose!=='sleep'&&t<2.4;
   if(CAT.pose==='walk'){
     // 러그 위를 좌우로 왔다 갔다
     const ph=t*1.1,px=Math.round(C+Math.sin(ph)*18),dir=Math.cos(ph)>=0,fr=Math.floor(t*6)%2;
     soft(px,base+1,14,3,.22);S(fr?'cWalk1':'cWalk0',px-9,base-13,!dir);cx=px;
-    yarn(C+27,108);
+    yarn(C+27,G.LY+8);
   }else if(CAT.pose==='play'){
     // 제자리에 앉아 털실 공을 앞발로 톡톡
     const roll=Math.round(Math.abs(Math.sin(t*3))*6),hit=Math.floor(t*3)%2===0;
@@ -1044,26 +1052,29 @@ function drawRestBg(){
   restBg.width=W;restBg.height=HH;
   const keep=x;x=restBg.getContext('2d');x.imageSmoothingEnabled=false;
   floorTiles();walls();
-  vintageRug(16,96,24,42); // 열람실로 돌아가는 카펫
+  const L=G.LY,T=G.TOP,B=HH-232; // T: 세로 화면 위쪽 제목 자리, B: 늘어난 높이
+  vintageRug(16,L-4,24,42); // 열람실로 돌아가는 카펫
   // ── 배치 (화면 폭마다 같은 랜덤 배치, 겹치지 않게)
-  const r=rnd(7349+W*11),placed=[[8,90,40,54],[W-64,22,58,84]],items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+  const r=rnd(7349+W*11+HH*7),placed=[[8,L-10,G.port?72:40,54],[W-64,22+T,58,84]].concat(T?[[Math.round(W/2)-40,0,80,T]]:[]),items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const put=(w,h,x0,x1,y0,y1,pad)=>{for(let k=0;k<600;k++){const X=Math.round(x0+r()*(x1-x0)),Y=Math.round(y0+r()*(y1-y0)),rc=[X-pad,Y-pad,w+pad*2,h+pad*2];if(placed.some(p=>hit(rc,p)))continue;placed.push([X,Y,w,h]);return [X,Y]}return null};
-  items.push(['tower',W-60,102]);
+  items.push(['tower',W-60,102+T]);
   // 위쪽 벽: 포스트잇 보드 1개 + 책장 1~2개
-  {const p=put(74,56,48,W-140,2,4,3);if(p)items.push(['board',p[0],p[1]+54])}
-  {const p=put(68,50,48,W-136,4,6,3);if(p)items.push(['shelf',p[0],p[1]+50])}
+  {const p=put(74,56,G.port?16:48,G.port?W-150:W-140,2+T,4+T,3);if(p)items.push(['board',p[0],p[1]+54])}
+  {const p=put(68,50,G.port?16:48,W-136,4+T,6+T+(G.port?70:0),3);if(p)items.push(['shelf',p[0],p[1]+50])}
   // 카페 카운터 3개
-  for(let n=0;n<2;n++){const p=put(92,68,46,W-100,44,150,5);if(p)items.push(['snack',p[0]+4,p[1]+20])}
+  for(let n=0;n<2;n++){const p=put(92,68,G.port?12:46,W-100,44+T,150+B,5);if(p)items.push(['snack',p[0]+4,p[1]+20])}
   // 카우치 (넓으면 2개)
   const CC=[['#b8ecd0',['#ffc4d2','#fff1a8']],['#ffcadb',['#c4ecff','#fff6dc']],['#c8dcff',['#ffd9b0','#ffc4d2']],['#fff0a8',['#c8b8ff','#b8ecd0']],['#e2d4ff',['#ffe4a0','#bff0e0']]];
-  for(let n=0;n<(W>400?2:1);n++){const p=put(62,34,46,W-70,44,184,5);if(p){const c=CC[Math.floor(r()*CC.length)];items.push(['couch',p[0],p[1],c[0],c[1]])}}
-  // 모닥불 2~3개
-  const fires=[];for(let n=0;n<(W>400?3:2);n++){const p=put(34,28,52,W-50,60,180,16);if(p){fires.push([p[0]+17,p[1]+22]);items.push(['fire',p[0]+17,p[1]+22])}}
+  // 모닥불 2~3개 (세로 화면은 소파보다 먼저 자리를 잡아요)
+  const fires=[],placeFires=()=>{for(let n=0;n<(W>400?3:2);n++){const p=put(34,28,G.port?30:52,W-50,60+T,180+B,G.port?12:16);if(p){fires.push([p[0]+17,p[1]+22]);items.push(['fire',p[0]+17,p[1]+22])}}};
+  if(G.port)placeFires();
+  for(let n=0;n<(W>400||G.port?2:1);n++){const p=put(62,34,G.port?12:46,W-70,44+T,184+B,5);if(p){const c=CC[Math.floor(r()*CC.length)];items.push(['couch',p[0],p[1],c[0],c[1]])}}
+  if(!G.port)placeFires();
   // 화분 많이
   const kinds=['big','rose','orange','small','big','rose','orange','leaf','small','big','rose','orange'];
-  for(let n=0;n<(W>400?12:9);n++){const k=kinds[n],p=put(16,22,20,W-30,14,196,2);if(p)items.push([k,p[0],p[1]+22])}
+  for(let n=0;n<(W>400?12:9);n++){const k=kinds[n],p=put(16,22,20,W-30,14+T,196+B,2);if(p)items.push([k,p[0],p[1]+22])}
   // 사람들: 모닥불 주변과 카운터 앞에 우글우글
-  const spots=[],ok=(X,Y)=>X>14&&X<W-14&&Y>30&&Y<218;
+  const spots=[],ok=(X,Y)=>X>14&&X<W-14&&Y>30+T&&Y<HH-14;
   fires.forEach(([fx,fy])=>{[[-23,3,0],[22,5,0],[-11,27,1],[12,26,1],[2,-14,0]].sort(()=>r()-.5).slice(0,3).forEach(([dx,dy,bk])=>{const X=fx+dx+Math.round(r()*4-2),Y=fy+dy+Math.round(r()*4-2);if(ok(X,Y))spots.push({x:X,y:Y,back:!!bk})})});
   items.filter(i=>i[0]==='snack').forEach(([,X,Y])=>{[[12,55],[42,57],[72,55]].sort(()=>r()-.5).slice(0,2).forEach(([dx,dy])=>{const a=X+dx+Math.round(r()*4-2),b=Y+dy+Math.round(r()*3);if(ok(a,b))spots.push({x:a,y:b,back:true})})});
   RL={items,spots};
@@ -1096,7 +1107,7 @@ function drawRest(v){
     else if(k==='leaf')o.push([Y,()=>potPlantLeaf(X+6,Y)]);
     else if(k==='small')o.push([Y,()=>smallPlant(X+4,Y-10,true)]);
   });
-  (v.npcs||[]).forEach(p=>o.push([p.y+21,()=>{soft(p.x,p.y+21,Math.max(8,14-p.j),3,.22);S(p.back?'kuB_0':'kuF_open_0',p.x-9,p.y-p.j)}]));
+  (v.npcs||[]).forEach(p=>o.push([p.y+21,()=>{soft(p.x,p.y+21,Math.max(8,Math.round(14*(G.fig||1))-p.j),3,.22);SF(p.back?'kuB_0':'kuF_open_0',p.x-9,p.y-p.j)}]));
   (v.walkers||[]).forEach(w=>o.push([w.y+21,()=>{if(w.spark!=null)sparkle(w.sx,w.sy,w.spark);if(w.hidden)return;if(w.target)target(w.target);figure(w.u,w.x,w.y,w.up,w.step)}]));
   (v.others||[]).forEach(q=>o.push([q.y+21,()=>figure(q.u,q.x,q.y,false,0)]));
   if(v.stand)o.push([v.stand.y+21,()=>figure(v.stand.u,v.stand.x,v.stand.y,false,0)]);
@@ -1109,7 +1120,7 @@ return {
   desk:DESK,mobileW:MW,
   deskClick,deskHit:lampHit,setDeskSize,get deskView(){return DV},
   attach(c){cv=c;x=c.getContext('2d')},
-  resize(w,h){W=w;HH=h;cv.width=W;cv.height=HH;drawBg();drawRestBg()},
+  resize(w,h,g){W=w;HH=h;if(g)G=Object.assign({},G,g);cv.width=W;cv.height=HH;drawBg();drawRestBg()},
   drawRest,get restSpots(){return RL.spots},
   get restBoard(){const b=RL.items.find(i=>i[0]==='board');return b?{x:b[1],y:b[2]-56,w:72,h:56}:null},
   get zSpots(){return ZS},
