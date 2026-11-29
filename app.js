@@ -133,7 +133,7 @@ function moveMe(target,si,then){
   me.where='walk';me.seat=null;
   walk(me,pts,false,()=>{
     me.target=null;
-    if(si!==null){me.res=null;me.where='seat';me.seat=si;me.state='study';me.next=cfg.check;me.prompt=false;me.pending=0;toast(`${si+1}번 자리에 앉았어요. 집중 시작!`);showDesk()}
+    if(si!==null){me.res=null;me.where='seat';me.seat=si;me.state='study';me.onBreak=false;me.lastSeat=si;me.next=cfg.check;me.prompt=false;me.pending=0;toast(`${si+1}번 자리에 앉았어요. 집중 시작!`);showDesk()}
     else{me.where='lounge';me.state='lounge';me.px=target.x;me.py=target.y;if(then)then()}
   });
   renderSeats();renderMe();
@@ -224,16 +224,17 @@ function renderMe(){
   $('myTime').textContent=hms(me.ms);
   const st=me.where==='seat'?me.state:me.where;
   const pill=$('myPill');pill.className='pill '+(st==='out'?'empty':st==='walk'?'lounge':st);
-  pill.textContent=me.where==='seat'?`${me.seat+1}번 · ${label[st]}`:(me.name&&st==='out'?'퇴실':me.inRest?'휴게실':label[st]);
+  if(me.onBreak&&me.where!=='seat'&&st!=='out')pill.className='pill break';
+  pill.textContent=me.where==='seat'?`${me.seat+1}번 · ${label[st]}`:(me.name&&st==='out'?'퇴실':me.onBreak?(me.inRest?'휴게실 · 휴식 중':'휴식 중'):me.inRest?'휴게실':label[st]);
   const bm=$('btnMain');
   if(!me.name){bm.disabled=false;bm.textContent='입장하기'}
   else if(st==='out'){bm.disabled=false;bm.textContent='입장하기'}
   else if(st==='study'){bm.disabled=!!me.prompt;bm.textContent='휴식하기'}
-  else if(st==='break'){bm.disabled=false;bm.textContent='다시 공부하기'}
   else if(st==='drowsy'){bm.disabled=false;bm.textContent='일어났어요'}
+  else if(me.onBreak){bm.disabled=false;bm.textContent='다시 공부하기'}
   else if(me.inRest){bm.disabled=me.where==='walk';bm.textContent='스터디홀 가기'}
   else{bm.disabled=!Skin.drawRest;bm.textContent='휴게실 가기'}
-  $('btnLeave').disabled=me.where!=='seat';
+  $('btnLeave').disabled=!(me.where==='seat'||(me.onBreak&&st!=='out'));
   if($('goalForm').hidden)$('goalText').textContent=me.name?(me.goal||'자유 공부'):'-';
   $('btnGoal').disabled=!me.name;
   $('acctText').textContent=me.name?(me.provider?`${me.provider} 계정 · ${me.name}`:`닉네임 · ${me.name}`):(LOGIN_ENABLED?'로그인 전':'입장 전');
@@ -243,6 +244,7 @@ function renderMe(){
   $('myNote').innerHTML=st==='study'?(demo&&!me.prompt?`다음 확인까지 <span class="nextcheck">${ms_(me.next)}</span>`:'공부 시간은 확인에 응답할 때마다 인증돼요.')
     :st==='break'?'휴식 중에는 시간이 쌓이지 않아요.':st==='drowsy'?'졸음 상태에서는 시간이 쌓이지 않아요.'
     :st==='out'?(me.name?'입장하기를 누르면 라운지에 내 캐릭터가 나타나요.':(LOGIN_ENABLED?'로그인하면 라운지에 내 캐릭터가 나타나요.':'닉네임을 정하면 라운지에 내 캐릭터가 나타나요.'))
+    :me.onBreak?'휴식 중이라 공부 시간이 멈춰 있어요. 다시 공부하기를 누르면 자리로 돌아가요. 자리는 맡아 두지 않아요.'
     :me.inRest?'포스트잇 보드를 누르면 방명록이 열려요. 휴게실에서는 공부 시간이 쌓이지 않아요.'
     :'바닥을 누르면 걸어가고, 빈자리를 누르면 앉아요. 오른쪽 카펫을 누르면 휴게실로 가요.';
   $('drowsyBar').hidden=st!=='drowsy';
@@ -350,7 +352,7 @@ function pub(){
   const where=me.where==='out'||!me.name?'out':me.where==='seat'?'seat':'lounge';
   const tgt=me.target||{x:me.px,y:me.py},seat=me.where==='seat'?me.seat:me.res;
   Net.update({name:me.name,goal:me.goal,where,hall:me.inRest?'rest':'hall',seat:where==='out'?null:(seat==null?null:seat),
-    state:me.where==='seat'?me.state:'lounge',sAt:me.sAt||0,at:JOIN_AT,xr:+(tgt.x/W).toFixed(4),y:Math.round(tgt.y),ms:Math.floor(me.ms),msAt:Date.now()});
+    state:me.where==='seat'?me.state:(me.onBreak?'break':'lounge'),sAt:me.sAt||0,at:JOIN_AT,xr:+(tgt.x/W).toFixed(4),y:Math.round(tgt.y),ms:Math.floor(me.ms),msAt:Date.now()});
 }
 function standers(here){
   const out=[];remotes.forEach(u=>{if(u.where==='lounge'&&u.hall===here&&!walkers.some(w=>w.u===u))out.push({u,x:u.px,y:u.py})});return out;
@@ -540,10 +542,11 @@ $('btnConfirm').onclick=confirmCheck;
 $('btnWake').onclick=wake;
 $('btnMain').onclick=()=>{
   if(!me.name){showLogin();return}
+  if(me.onBreak&&me.where!=='seat'&&me.where!=='out'){backToStudy();return}
   if(me.inRest){if(me.where!=='walk')moveMe({x:28,y:100},null,exitRest);return}
   const st=me.where==='seat'?me.state:me.where;
   if(st==='out'){enterRoom();return}
-  if(st==='study'&&!me.prompt){me.state='break';recEvent('breaks');toast('편하게 쉬고 오세요')}
+  if(st==='study'&&!me.prompt){startBreak();return}
   else if(st==='break'){me.state='study';me.next=Math.max(me.next,1);toast('다시 집중 시작!')}
   else if(st==='drowsy'){wake();return}
   else if(Skin.drawRest&&(st==='lounge'||st==='walk')){moveMe({x:W-28,y:100},null,enterRest);return}
@@ -554,7 +557,26 @@ $('btnMain').onclick=()=>{
   }
   renderSeats();renderMe();
 };
+// 휴식: 타이머는 멈추고 자리에서 일어나 라운지로 나와요. 자리는 맡아 두지 않아요.
+function startBreak(){
+  const si=me.seat;if(si==null)return;
+  recEvent('breaks');if(deskOn)hideDesk();
+  me.onBreak=true;me.lastSeat=si;
+  const a=seatAnchor(si);moveMe({x:Math.round(Math.min(W-24,Math.max(24,a.x))),y:si<6?84:124},null);
+  toast('편하게 쉬고 오세요. 공부 시간은 멈춰요');
+}
+// 다시 공부하기: 원래 자리가 비어 있으면 그 자리로, 아니면 가까운 빈자리로. 꽉 찼으면 기다려요.
+function backToStudy(){
+  if(me.where==='walk'&&!me.inRest)return;
+  let si=me.lastSeat;
+  if(si==null||seats[si]){const p=me.inRest?{x:W-28,y:100}:myPos();let bd=1e9;si=-1;
+    seats.forEach((u,i)=>{if(u)return;const a=seatAnchor(i),d=Math.hypot(a.x-p.x,a.y-p.y);if(d<bd){bd=d;si=i}})}
+  if(si<0){toast('지금은 빈자리가 없어요. 자리가 나면 다시 눌러 주세요');return}
+  if(me.inRest){if(me.where==='walk')return;moveMe({x:28,y:100},null,()=>exitRest(()=>backToStudy()));return}
+  moveMe(null,si);
+}
 function leaveToLounge(kicked,quiet){
+  if(me.where!=='seat'&&me.res==null&&me.onBreak){me.onBreak=false;renderSeats();renderMe();if(!quiet)leaveSummary(kicked);return}
   const si=me.where==='seat'?me.seat:me.res;
   const a=si!=null?seatAnchor(si):{x:28,y:100};
   free();
@@ -588,9 +610,9 @@ function enterRest(){
   walk(me,[{x:28,y:100},{x:56,y:108}],true,()=>{me.where='lounge';me.px=56;me.py=108});
   toast('휴게실에 왔어요. 여기서는 공부 시간이 쌓이지 않아요');renderSeats();renderMe();setTimeout(restTalk,600);
 }
-function exitRest(){
+function exitRest(then){
   me.inRest=false;$('map').classList.remove('resting');document.querySelectorAll('.ranchor').forEach(el=>el.remove());
-  me.where='walk';walk(me,[{x:W-28,y:100},{x:W-56,y:104}],true,()=>{me.where='lounge';me.px=W-56;me.py=104});
+  me.where='walk';walk(me,[{x:W-28,y:100},{x:W-56,y:104}],true,()=>{me.where='lounge';me.px=W-56;me.py=104;if(then)then()});
   toast('스터디홀로 돌아왔어요');renderSeats();renderMe();
 }
 
@@ -634,7 +656,7 @@ function renderPile(){
     d.innerHTML='<i style="top:28px"></i><i style="top:40px"></i><i style="top:52px;right:30px"></i>';p.appendChild(d)});
   scatterPile();
 }
-function closeBig(){const p=$('pile');const b=p.querySelector('.bignote');if(b)b.remove();p.classList.remove('dim')}
+function closeBig(){clearTimeout(blendT);const p=$('pile');p.querySelectorAll('.pnote').forEach(el=>{if(el.style.opacity==='0')el.style.opacity=''});const b=p.querySelector('.bignote');if(b)b.remove();p.classList.remove('dim')}
 function showNote(n){
   const p=$('pile');closeBig();
   const b=document.createElement('div');b.className='bignote';b.style.background=n.c;b.title='누르면 닫혀요';
@@ -648,24 +670,41 @@ function shuffleDraw(){
   const p=$('pile'),els=[...p.querySelectorAll('.pnote')];
   const done=()=>{noteBusy=false;$('btnShuffle').disabled=false};
   if(!els.length){done();return}
-  // 카드 섞듯이 2초 동안 부드럽게 이리저리 (위아래 순서도 바뀌어요)
-  const rp=()=>({l:3+Math.random()*78,t:4+Math.random()*64,r:Math.round(Math.random()*44-22)});
+  // 카드 섞기: 한 번 크게 움직였다가 새 자리로, 부드러운 ease-in-out 한 번
+  const rp=()=>({l:3+Math.random()*78,t:4+Math.random()*64,r:Math.round(Math.random()*36-18)});
   const anims=els.map(el=>{
     const from={l:parseFloat(el.style.left)||40,t:parseFloat(el.style.top)||40,r:parseFloat((el.style.transform.match(/-?[\d.]+/)||[0])[0])};
-    const pts=[from,rp(),rp(),rp(),rp()],end=pts[4];
+    const mid=rp(),end=rp();
     el.style.transition='none';el.style.left=end.l+'%';el.style.top=end.t+'%';el.style.transform=`rotate(${end.r}deg)`;
-    return el.animate(pts.map(q=>({left:q.l+'%',top:q.t+'%',transform:`rotate(${q.r}deg)`})),{duration:1700+Math.random()*300,easing:'ease-in-out'});
+    return el.animate([from,mid,end].map(q=>({left:q.l+'%',top:q.t+'%',transform:`rotate(${q.r}deg)`})),
+      {duration:1300+Math.random()*250,delay:Math.random()*120,easing:'cubic-bezier(.45,.05,.55,.95)',fill:'backwards'});
   });
-  const zi=setInterval(()=>{els.forEach(el=>{el.style.zIndex=1+Math.floor(Math.random()*3)})},220);
+  setTimeout(()=>els.forEach(el=>{el.style.zIndex=1+Math.floor(Math.random()*3)}),650); // 중간에 한 번만 위아래 순서 바뀜
   Promise.all(anims.map(an=>an.finished.catch(()=>{}))).then(()=>{
-    clearInterval(zi);els.forEach(el=>{el.style.zIndex='';el.style.transition=''});
+    els.forEach(el=>{el.style.zIndex='';el.style.transition=''});
     const el=els[Math.floor(Math.random()*els.length)];
     requestAnimationFrame(()=>{el.style.zIndex=4;el.style.left='calc(50% - 37px)';el.style.top='calc(50% - 37px)';el.style.transform='rotate(0deg) scale(1.7)';
       setTimeout(()=>{showNote(allNotes()[+el.dataset.i]);el.style.zIndex='';el.style.transform='rotate(0deg)';done()},420)});
   });
 }
-function openWrite(){if(noteBusy)return;closeBig();$('pile').classList.add('dim');$('ntools').hidden=true;$('nwrite').hidden=false;$('ntext').value='';$('ncount').textContent='0 / 120';setTimeout(()=>$('ntext').focus(),30)}
-function closeWrite(){$('nwrite').hidden=true;$('ntools').hidden=false;$('pile').classList.remove('dim')}
+// 방금 붙인 쪽지: 1초 동안 크게 보여준 뒤, 작아지면서 보드의 다른 쪽지들 사이로 섞여 들어가요
+let blendT=0;
+function blendIn(i){
+  clearTimeout(blendT);
+  const p=$('pile'),slot=p.querySelector(`.pnote[data-i="${i}"]`);if(slot)slot.style.opacity='0';
+  blendT=setTimeout(()=>{
+    const b=p.querySelector('.bignote');if(!b||!slot){if(slot)slot.style.opacity='';return}
+    const pr=p.getBoundingClientRect(),br=b.getBoundingClientRect(),sr=slot.getBoundingClientRect();
+    const dx=(sr.left+sr.width/2)-(br.left+br.width/2),dy=(sr.top+sr.height/2)-(br.top+br.height/2),sc=sr.width/br.width;
+    const rot=parseFloat((slot.style.transform.match(/-?[\d.]+/)||[0])[0]);
+    p.classList.remove('dim');
+    const an=b.animate([{transform:'translate(-50%,-50%) rotate(-2deg)',opacity:1},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(${sc}) rotate(${rot}deg)`,opacity:1}],
+      {duration:700,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    an.finished.then(()=>{slot.style.opacity='';b.remove()}).catch(()=>{slot.style.opacity=''});
+  },1000);
+}
+function openWrite(){if(noteBusy)return;clearTimeout(blendT);closeBig();$('pile').hidden=true;$('nwrite').hidden=false;$('ntext').value='';$('ncount').textContent='0 / 120';setTimeout(()=>$('ntext').focus(),30)}
+function closeWrite(){$('nwrite').hidden=true;$('pile').hidden=false;$('pile').classList.remove('dim')}
 // 손글씨 서체는 처음 쓸 때 내려받아서 잠깐 기본 서체가 보였어요. 접속하고 조금 뒤 미리 받아 둬요.
 const loadHand=()=>{try{document.fonts&&document.fonts.load('22px "LeeSeoyun"')}catch(e){}};
 (window.requestIdleCallback||setTimeout)(()=>setTimeout(loadHand,1500));
@@ -683,7 +722,7 @@ $('nwrite').addEventListener('submit',e=>{
   // 색은 고르지 않고 랜덤으로 붙어요
   {const wait=60000-(Date.now()-lastNoteAt);if(wait>0){toast(`새 쪽지는 ${Math.ceil(wait/1000)}초 뒤에 붙일 수 있어요`);return}}
   const n={t,c:NOTE_COLORS[Math.floor(Math.random()*NOTE_COLORS.length)],n:(me.name||'익명').slice(0,20),d:Date.now()};
-  const done=()=>{lastNoteAt=Date.now();try{localStorage.setItem('yeonhwa-note-at',lastNoteAt)}catch(e){}closeWrite();renderPile();toast('쪽지를 보드에 붙였어요');setTimeout(()=>showNote(n),420)};
+  const done=()=>{lastNoteAt=Date.now();try{localStorage.setItem('yeonhwa-note-at',lastNoteAt)}catch(e){}closeWrite();renderPile();toast('쪽지를 보드에 붙였어요');showNote(n);blendIn(0)};
   const sb=$('nwrite').querySelector('[type=submit]');if(sb)sb.disabled=true;
   const fin=()=>{if(sb)sb.disabled=false};
   if(Net.db){

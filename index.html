@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&family=Gaegu:wght@400;700&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
-<link rel="stylesheet" href="skins/cozy.css?v=20261129d">
+<link rel="stylesheet" href="skins/cozy.css?v=20261130b">
 <style>
 /* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
    IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
@@ -240,6 +240,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* 응원 한마디 (휴게실 포스트잇 보드) · 쪽지 글씨: 이서윤체 */
 @font-face{font-family:"LeeSeoyun";src:url("fonts/LeeSeoyun.woff2") format("woff2");font-display:block}
 .notesbox{width:min(640px,100%)}
+.pile[hidden]{display:none}
+#nwrite:not([hidden]){margin-top:12px}
+#nwrite textarea{height:min(220px,34vh)}
 .nhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .nhead h3{margin:0}
 #notes .xclose{position:static}
@@ -439,10 +442,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="skins/cozy.js?v=20261129d"></script>
-<script src="vendor/supabase.js?v=20261129d"></script>
-<script src="net.js?v=20261129d"></script>
-<script src="app.js?v=20261129d"></script>
-<script src="music.js?v=20261129d"></script>
+<script src="skins/cozy.js?v=20261130b"></script>
+<script src="vendor/supabase.js?v=20261130b"></script>
+<script src="net.js?v=20261130b"></script>
+<script src="app.js?v=20261130b"></script>
+<script src="music.js?v=20261130b"></script>
 </body>
 </html>

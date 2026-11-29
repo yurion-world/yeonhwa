@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
-<link rel="stylesheet" href="skins/cozy.css?v=20261129c">
+<link rel="stylesheet" href="skins/cozy.css?v=20261130b">
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--sheet);color:var(--ink);font:15px/1.5 var(--f-body)}
@@ -72,7 +72,7 @@ tr.grp td{background:var(--ink);color:#fff;font:400 15px var(--f-display);paddin
   </section>
   <p class="hint">시연용 봇은 목록에 나오지 않아요. 이 페이지를 연 관리자도 접속자 수에 들어가지 않아요. 쪽지 삭제는 Supabase 대시보드의 Table Editor → notes에서 할 수 있어요.</p>
 </main>
-<script src="vendor/supabase.js?v=20261129c"></script>
+<script src="vendor/supabase.js?v=20261130b"></script>
 <script>
 {
 const URL_='https://yhtenjbstygcvfdrhdos.supabase.co',KEY='sb_publishable_ValPjwQsUs9ur7tIORz-Kw_sN_FG1hS';
@@ -83,14 +83,16 @@ const LBL={study:'공부 중',break:'휴식 중',drowsy:'졸음',lounge:'라운�
 const hms=s=>{s=Math.max(0,Math.floor(s));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')};
 const ago=t=>{if(!t)return '-';const m=Math.floor((Date.now()-t)/60000);return m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`};
 function kind(p){if(p.where==='out'||!p.name)return 'out';if(p.where==='seat')return p.state==='break'?'break':p.state==='drowsy'?'drowsy':'study';return p.hall==='rest'?'rest':'lounge'}
+// 상태 표시: 라운지·휴게실에 있어도 휴식 중이면 '휴식 중'
+const stat=p=>{const k=kind(p);return (k==='lounge'||k==='rest')&&p.state==='break'?'break':k};
 function place(p){const k=kind(p);if(k==='out')return '-';if(p.where==='seat')return `${p.seat+1}번 자리`;return p.hall==='rest'?'휴게실':'라운지'}
 function render(){
   const ks=people.map(kind),c=k=>ks.filter(v=>k.includes(v)).length;
-  $('cAll').textContent=people.length-c(['out']);$('cStudy').textContent=c(['study']);$('cBreak').textContent=c(['break','drowsy']);
+  $('cAll').textContent=people.length-c(['out']);$('cStudy').textContent=c(['study']);$('cBreak').textContent=people.filter(p=>['break','drowsy'].includes(stat(p))).length;
   $('cLounge').textContent=c(['lounge']);$('cRest').textContent=c(['rest']);$('cOut').textContent=c(['out']);
   const groups=[['스터디홀 자리',['study','drowsy','break']],['라운지',['lounge']],['휴게실',['rest']],['입장 전',['out']]];
   const row=p=>{const k=kind(p),ms=(p.ms||0)+(k==='study'?(Date.now()-(p.msAt||Date.now()))/1000:0);
-    return `<tr><td class="n">${p.name?esc(p.name):'<span style="color:#999">(닉네임 입력 전)</span>'}</td><td>${place(p)}</td><td><span class="st ${k}">${LBL[k]}</span></td><td>${k==='out'?'-':esc(p.goal||'자유 공부')}</td><td class="t">${k==='out'?'-':hms(ms)}</td><td>${ago(p.at)}</td></tr>`};
+    const sk=stat(p);return `<tr><td class="n">${p.name?esc(p.name):'<span style="color:#999">(닉네임 입력 전)</span>'}</td><td>${place(p)}</td><td><span class="st ${sk}">${LBL[sk]}</span></td><td>${k==='out'?'-':esc(p.goal||'자유 공부')}</td><td class="t">${k==='out'?'-':hms(ms)}</td><td>${ago(p.at)}</td></tr>`};
   $('rows').innerHTML=groups.map(([g,ks])=>{const l=people.filter(p=>ks.includes(kind(p))).sort((a,b)=>(a.seat??99)-(b.seat??99)||(a.at||0)-(b.at||0));
     return l.length?`<tr class="grp"><td colspan="6">${g} · ${l.length}명</td></tr>`+l.map(row).join(''):''}).join('');
   $('none').hidden=people.length>0;
