@@ -666,7 +666,10 @@ function shuffleDraw(){
 }
 function openWrite(){if(noteBusy)return;closeBig();$('pile').classList.add('dim');$('ntools').hidden=true;$('nwrite').hidden=false;$('ntext').value='';$('ncount').textContent='0 / 120';setTimeout(()=>$('ntext').focus(),30)}
 function closeWrite(){$('nwrite').hidden=true;$('ntools').hidden=false;$('pile').classList.remove('dim')}
-function openNotes(){closePop();renderPile();closeWrite();$('notes').hidden=false;$('btnShuffle').focus();
+// 손글씨 서체는 처음 쓸 때 내려받아서 잠깐 기본 서체가 보였어요. 접속하고 조금 뒤 미리 받아 둬요.
+const loadHand=()=>{try{document.fonts&&document.fonts.load('22px "LeeSeoyun"')}catch(e){}};
+(window.requestIdleCallback||setTimeout)(()=>setTimeout(loadHand,1500));
+function openNotes(){loadHand();closePop();renderPile();closeWrite();$('notes').hidden=false;$('btnShuffle').focus();
   fetchNotes().then(ok=>{if(ok&&!noteBusy&&!$('notes').hidden&&$('nwrite').hidden&&!$('pile').querySelector('.bignote'))renderPile()})}
 function closeNotes(){$('notes').hidden=true;closeBig()}
 $('btnShuffle').onclick=shuffleDraw;
