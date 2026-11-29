@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>연화 관리자 · 지금 접속 중</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&display=swap">
+<link rel="stylesheet" href="skins/cozy.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--sheet);color:var(--ink);font:15px/1.5 var(--f-body)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;background:var(--paper);border-bottom:2px solid var(--ink)}
+h1{margin:0;font:400 26px/1 var(--f-display)}
+.chip{font:400 13px/1 var(--f-display);background:var(--accent);color:#fff;padding:3px 8px}
+.net{margin-left:auto;font:400 15px var(--f-display);display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:#bbb;border:2px solid var(--ink)}
+.on .dot{background:var(--ok)}.off .dot{background:var(--warn)}
+main{max-width:1040px;margin:0 auto;padding:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.card{background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:10px 14px}
+.card b{display:block;font:400 42px/1 var(--f-digit);font-variant-numeric:tabular-nums}
+.card span{font:400 15px var(--f-display);color:var(--muted)}
+.card.big{background:var(--accent);color:#fff}.card.big span{color:#efe8ff}
+.panel{background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);margin-bottom:18px}
+.panel h2{margin:0;padding:10px 14px;font:400 19px var(--f-display);border-bottom:2px solid var(--ink);display:flex;align-items:center;gap:8px}
+.panel h2 small{margin-left:auto;font:13px var(--f-body);color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:400 14px var(--f-display);color:var(--muted);background:var(--accent-soft)}
+td.n{font-weight:700}
+td.t{font:400 20px var(--f-digit);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.st{display:inline-block;font:400 14px/1 var(--f-display);padding:4px 8px;border:2px solid var(--ink);white-space:nowrap}
+.st.study{background:#dff3d9}.st.break{background:#dbe7fb}.st.drowsy{background:#ffe1d6}.st.lounge{background:#f3ecfb}.st.rest{background:#ffeec2}.st.out{background:#eee;color:#777}
+.empty{padding:26px 14px;text-align:center;color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:14px}
+.note{padding:12px 14px;border-radius:6px;box-shadow:2px 3px 0 rgba(60,30,50,.16);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-size:14px}
+.note .m{display:block;margin-top:6px;font-size:12px;color:#6a5468}
+.hint{font-size:13px;color:var(--muted);margin:0 0 8px}
+@media (max-width:640px){th:nth-child(4),td:nth-child(4),th:nth-child(6),td:nth-child(6){display:none}th,td{padding:8px 8px}td.t{font-size:17px}main{padding:12px}.cards{grid-template-columns:1fr 1fr}.card.big{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>연화 관리자</h1><span class="chip">실시간</span>
+  <div class="net" id="net"><span class="dot"></span><span id="netText">연결 중…</span></div>
+</header>
+<main>
+  <div class="cards">
+    <div class="card big"><b id="cAll">0</b><span>지금 접속 중 (진짜 사람)</span></div>
+    <div class="card"><b id="cStudy">0</b><span>공부 중</span></div>
+    <div class="card"><b id="cBreak">0</b><span>휴식 · 졸음</span></div>
+    <div class="card"><b id="cLounge">0</b><span>라운지 · 휴게실</span></div>
+    <div class="card"><b id="cOut">0</b><span>입장 전 (둘러보는 중)</span></div>
+  </div>
+  <section class="panel">
+    <h2>접속자 목록<small id="upd"></small></h2>
+    <table>
+      <thead><tr><th>닉네임</th><th>위치</th><th>상태</th><th>오늘 공부할 것</th><th>공부 시간</th><th>접속</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="none">지금 접속한 사람이 없어요.</div>
+  </section>
+  <section class="panel">
+    <h2>최근 방명록 쪽지<small id="nCount"></small></h2>
+    <div class="notes" id="notes"></div>
+  </section>
+  <p class="hint">시연용 봇은 목록에 나오지 않아요. 이 페이지를 연 관리자도 접속자 수에 들어가지 않아요. 쪽지 삭제는 Supabase 대시보드의 Table Editor → notes에서 할 수 있어요.</p>
+</main>
+<script src="vendor/supabase.js"></script>
+<script>
+{
+const URL_='https://yhtenjbstygcvfdrhdos.supabase.co',KEY='sb_publishable_ValPjwQsUs9ur7tIORz-Kw_sN_FG1hS';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sb=supabase.createClient(URL_,KEY,{auth:{persistSession:false}});
+let people=[];
+const LBL={study:'공부 중',break:'휴식 중',drowsy:'졸음',lounge:'라운지',rest:'휴게실',out:'입장 전'};
+const hms=s=>{s=Math.max(0,Math.floor(s));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+const ago=t=>{if(!t)return '-';const m=Math.floor((Date.now()-t)/60000);return m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 ${m%60}분 전`};
+function kind(p){if(p.where==='out'||!p.name)return 'out';if(p.where==='seat')return p.state==='break'?'break':p.state==='drowsy'?'drowsy':'study';return p.hall==='rest'?'rest':'lounge'}
+function place(p){const k=kind(p);if(k==='out')return '-';if(p.where==='seat')return `${p.seat+1}번 자리`;return p.hall==='rest'?'휴게실':'라운지'}
+function render(){
+  const ks=people.map(kind),c=k=>ks.filter(v=>k.includes(v)).length;
+  $('cAll').textContent=people.length-c(['out']);$('cStudy').textContent=c(['study']);$('cBreak').textContent=c(['break','drowsy']);
+  $('cLounge').textContent=c(['lounge','rest']);$('cOut').textContent=c(['out']);
+  const order={study:0,drowsy:1,break:2,lounge:3,rest:4,out:5};
+  const list=people.slice().sort((a,b)=>order[kind(a)]-order[kind(b)]||(a.at||0)-(b.at||0));
+  $('rows').innerHTML=list.map(p=>{const k=kind(p),ms=(p.ms||0)+(k==='study'?(Date.now()-(p.msAt||Date.now()))/1000:0);
+    return `<tr><td class="n">${p.name?esc(p.name):'<span style="color:#999">(닉네임 입력 전)</span>'}</td><td>${place(p)}</td><td><span class="st ${k}">${LBL[k]}</span></td><td>${k==='out'?'-':esc(p.goal||'자유 공부')}</td><td class="t">${k==='out'?'-':hms(ms)}</td><td>${ago(p.at)}</td></tr>`}).join('');
+  $('none').hidden=people.length>0;
+}
+const ch=sb.channel('yeonhwa-room',{config:{presence:{key:'admin-'+Math.random().toString(36).slice(2,8)}}});
+ch.on('presence',{event:'sync'},()=>{
+  const st=ch.presenceState();people=[];
+  Object.values(st).forEach(m=>{const s=m&&m[m.length-1];if(s&&s.id)people.push(s)});
+  $('upd').textContent='마지막 변경 '+new Date().toLocaleTimeString('ko-KR');render();
+});
+ch.subscribe(s=>{const n=$('net');
+  if(s==='SUBSCRIBED'){n.className='net on';$('netText').textContent='실시간 연결됨'}
+  else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'||s==='CLOSED'){n.className='net off';$('netText').textContent='연결 끊김 · 자동으로 다시 연결해요'}});
+setInterval(render,1000);
+async function loadNotes(){
+  const {data,error}=await sb.from('notes').select('body,color,name,created_at').order('created_at',{ascending:false}).limit(40);
+  if(error){$('notes').innerHTML='<div class="empty" style="grid-column:1/-1">방명록 테이블이 아직 없어요. 안내받은 SQL을 Supabase에서 실행해 주세요.</div>';$('nCount').textContent='';return}
+  $('nCount').textContent=`최근 ${data.length}장`;
+  $('notes').innerHTML=data.length?data.map(r=>`<div class="note" style="background:${/^#[0-9a-f]{6}$/i.test(r.color)?r.color:'#fff3a8'}">${esc(r.body)}<span class="m">- ${esc(r.name)} · ${new Date(r.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="empty" style="grid-column:1/-1">아직 남긴 쪽지가 없어요.</div>';
+}
+loadNotes();setInterval(loadNotes,60000);
+}
+</script>
+</body>
+</html>

@@ -1098,6 +1098,7 @@ function drawRest(v){
   });
   (v.npcs||[]).forEach(p=>o.push([p.y+21,()=>{soft(p.x,p.y+21,Math.max(8,14-p.j),3,.22);S(p.back?'kuB_0':'kuF_open_0',p.x-9,p.y-p.j)}]));
   (v.walkers||[]).forEach(w=>o.push([w.y+21,()=>{if(w.spark!=null)sparkle(w.sx,w.sy,w.spark);if(w.hidden)return;if(w.target)target(w.target);figure(w.u,w.x,w.y,w.up,w.step)}]));
+  (v.others||[]).forEach(q=>o.push([q.y+21,()=>figure(q.u,q.x,q.y,false,0)]));
   if(v.stand)o.push([v.stand.y+21,()=>figure(v.stand.u,v.stand.x,v.stand.y,false,0)]);
   o.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
 }
@@ -1117,6 +1118,7 @@ return {
     kitty(v.f,v.cat,v.now);
     v.seats.forEach(s=>seat(s.i,s.u,v.f+s.i,s));
     v.walkers.forEach(w=>{if(w.spark!=null)sparkle(w.sx,w.sy,w.spark);if(w.hidden)return;if(w.target)target(w.target);figure(w.u,w.x,w.y,w.up,w.step)});
+    (v.others||[]).forEach(q=>figure(q.u,q.x,q.y,false,0));
     if(v.stand)figure(v.stand.u,v.stand.x,v.stand.y,false,0);
   },
   drawDesk,
