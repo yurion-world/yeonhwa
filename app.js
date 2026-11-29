@@ -494,12 +494,13 @@ function layout(){
     walkers.forEach(w=>{w.u.arriving=false;w.done&&w.done()});walkers=[];
     const fx=me.px/W,fy=me.py-LY;
     PORT=port;W=nw;HH=nh;if(PORT)portGeo();else landGeo();
-    Skin.resize(W,HH,{port:PORT,LY,LMIN,LMAX,TOP:PORT?48:0,fig:PORT?1.1:1});placeSeats();
+    Skin.resize(W,HH,{port:PORT,LY,LMIN,LMAX,TOP:PORT?48:0,fig:PORT?1.1:1,rows:PORT?[PR.t0,PR.t1,PR.b0,PR.b1]:null});placeSeats();
     me.px=Math.min(W-22,Math.max(22,Math.round(fx*W)));me.py=Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,LY+fy));
     remotes.forEach(u=>{if(u.where==='lounge'){u.py=Math.min(LMAX,Math.max(LMIN,u.py))}});
   }
   lastW=sw;
-  {const tt=$('roomTitle'),r=st.getBoundingClientRect(),off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(r.top+(port?32:Math.max(3,off/2-15)))+'px'}
+  // 방 이름 자막은 지도 안에 붙여 둬요 (화면을 확대·축소해도 같이 움직여요)
+  {const tt=$('roomTitle'),mp=$('map');if(tt.parentNode!==mp)mp.appendChild(tt);const off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(port?32:Math.max(3,off/2-15)-off)+'px'}
   const m=$('map');m.style.setProperty('--zs',s);m.style.width=Math.round(W*s)+'px';m.style.height=Math.round(HH*s)+'px';
   renderSeats();
   st.scrollLeft=deskOn?0:(st.scrollWidth-st.clientWidth)/2;

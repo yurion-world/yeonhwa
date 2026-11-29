@@ -473,17 +473,18 @@ function potPlantOrange(cx,base){soft(cx,base,16,4,.24);S('potOrange',cx-6,base-
 function potPlantLeaf(cx,base){soft(cx,base,11,3,.24);S('potLeaf',cx-4,base-9)}
 // 낮은 원목 선반 (3/4 각도) + 위에 세워 둔 밝은 책들
 const BOOKC=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9f45','#ff8fab','#5ce1e6','#9be15d'];
-function bookcase(X,base){
-  const w=38,h=18,d=5,Y=base-h,r=rnd(29);
+function bookcase(X,base,k){
+  // k: 크기 배율 (확대하지 않고 직접 크게 그려서 선이 깔끔해요)
+  k=k||1;const w=Math.round(38*k),h=Math.round(18*k),d=Math.round(5*k),Y=base-h,r=rnd(29),dw=Math.floor((w-6)/2);
   soft(X+w/2+3,base,w+10,5,.25);
   for(let q=1;q<=d;q++){R(OL,X+w+q-1,Y-q,1,h+1);if(q<d)R(q<2?'#9a5d33':'#7d4a2a',X+w+q-1,Y-q+1,1,h-1)}
   for(let q=1;q<=d;q++)R(OL,X+q-1,Y-q,w+1,1);
   for(let q=1;q<d;q++)R(q===1?'#f2c98e':'#e6b277',X+q,Y-q,w-1,1);
   R(OL,X-1,Y,w+2,h+1);R('#c98a52',X,Y,w,h);R('#e2a46a',X,Y,w,1);
   // 앞면: 닫힌 문 두 짝 (패널 + 손잡이)
-  [X+2,X+20].forEach(dx=>{R(OL,dx,Y+3,16,h-6);R('#d99a5e',dx+1,Y+4,14,h-8);R('#e9b47a',dx+1,Y+4,14,1);R('#b97842',dx+1,Y+h-5,14,1);
-    R('#b97842',dx+3,Y+6,10,h-12);R('#d99a5e',dx+4,Y+7,8,h-14);R('#e9b47a',dx+4,Y+7,8,1)});
-  R(OL,X+16,Y+8,2,3);R('#f0c25a',X+16,Y+8,1,2);R(OL,X+20,Y+8,2,3);R('#f0c25a',X+20,Y+8,1,2);
+  [X+2,X+4+dw].forEach(dx=>{R(OL,dx,Y+3,dw,h-6);R('#d99a5e',dx+1,Y+4,dw-2,h-8);R('#e9b47a',dx+1,Y+4,dw-2,1);R('#b97842',dx+1,Y+h-5,dw-2,1);
+    R('#b97842',dx+3,Y+6,dw-6,h-12);R('#d99a5e',dx+4,Y+7,dw-8,h-14);R('#e9b47a',dx+4,Y+7,dw-8,1)});
+  const hy=Y+Math.round(h/2)-1;R(OL,X+dw,hy,2,3);R('#f0c25a',X+dw,hy,1,2);R(OL,X+4+dw,hy,2,3);R('#f0c25a',X+4+dw,hy,1,2);
   R('#e2a46a',X+1,Y+h-2,w-2,1);
   // 윗면 위: 세워 둔 책 줄 + 북엔드 + 작은 화분
   const top=Y-2;let bx=X+3;
@@ -508,10 +509,14 @@ function scatter(cx){
   const r=rnd(4021+W*3),placed=[],out=[];
   const L=G.LY;
   if(G.port){ // 세로 화면: 러그 오른쪽 아래 책장, 화분은 빈 곳에
-    // 세로 화면: 책장 없이 화분 5개 (15% 크게)
-    plantAt(()=>potPlantLeaf(cx-46,L-14),cx-46,L-14);plantAt(()=>potPlantOrange(cx+50,L-12),cx+50,L-12);
-    plantAt(()=>potPlantRose(cx-50,L+42),cx-50,L+42);plantAt(()=>potPlantRose(cx+50,L+44),cx+50,L+44);
-    plantAt(()=>potPlantOrange(cx+2,L+52),cx+2,L+52);return;
+    // 세로 화면: 책장 없이 화분 5개 (15% 크게) - 책상 사이 틈과 라운지에 랜덤으로
+    const rr=rnd(811+W*5+HH*3),sp=(W-12)/3,rows=G.rows||[];
+    const gaps=[];rows.forEach((ry,ri)=>[1,2].forEach(k=>gaps.push([Math.round(6+k*sp),ri<2?ry+20:ry+20])));
+    const lounge=[[cx-46,L-14],[cx+50,L-12],[cx-50,L+42],[cx+50,L+44],[cx+2,L+52],[cx-58,L+14]];
+    const pick=(arr,n)=>{const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+    const kinds=[potPlantRose,potPlantOrange,potPlantLeaf];
+    [...pick(gaps,2),...pick(lounge,3)].sort((a,b)=>a[1]-b[1]).forEach(([px,py],n)=>{const f=kinds[Math.floor(rr()*3)];plantAt(()=>f(px,py),px,py)});
+    return;
   }
   const avoid=[[cx-46,84,92,52],[0,0,50,HH],[W-50,0,50,HH]];
   const items=[['case',50,44],['rose',16,22],['orange',16,22]];
@@ -1050,7 +1055,8 @@ function catTower(X,B,now){
   R(OL,X+11,B-16,32,3);R(BD[1],X+12,B-15,30,1);
   R(OL,X+10,B-41,34,4);R(BD[3],X+11,B-40,32,1);R(BD[2],X+11,B-39,32,1);
   // 옆 선반 (오른쪽)
-  rope(X+36,B-51,B-41,5);R(OL,X+31,B-54,17,4);R(BD[2],X+32,B-53,15,2);R(OL,X+32,B-57,15,4);R(CU[1],X+33,B-56,13,2);R(CU[2],X+33,B-56,13,1);
+  // (침대와 겹치지 않게 오른쪽 아래로 떨어뜨림)
+  rope(X+43,B-45,B-41,5);R(OL,X+38,B-48,17,4);R(BD[2],X+39,B-47,15,2);R(BD[3],X+39,B-47,15,1);R(OL,X+39,B-51,15,4);R(CU[1],X+40,B-50,13,2);R(CU[2],X+40,B-50,13,1);
   // 가운데 기둥 + 맨 위 둥근 침대
   rope(X+20,B-57,B-41,7);
   ell(X+23,B-59,14,5,OL);ell(X+23,B-59,13,4,CU[0]);ell(X+23,B-60,11,3,CU[1]);ell(X+23,B-61,8,2,CU[2]);
@@ -1059,7 +1065,7 @@ function catTower(X,B,now){
    R(OL,px+top,y0-10,2,1)}
   x.drawImage(TABBY,X+14,B-70);
   // 흔들리는 털 공
-  const sw=Math.round(Math.sin(now/500)*2);R(SI[0],X+32+sw,B-56,1,7);R(OL,X+30+sw,B-49,5,5);R(CU[1],X+31+sw,B-48,3,3);R(CU[2],X+31+sw,B-48,1,1);
+  const sw=Math.round(Math.sin(now/500)*2);R(SI[0],X+52+sw,B-44,1,6);R(OL,X+50+sw,B-38,5,5);R(CU[1],X+51+sw,B-37,3,3);R(CU[2],X+51+sw,B-37,1,1);
 }
 function drawRestBg(){
   restBg.width=W;restBg.height=HH;
@@ -1068,9 +1074,9 @@ function drawRestBg(){
   const L=G.LY,T=G.TOP,B=HH-232; // T: 세로 화면 위쪽 제목 자리, B: 늘어난 높이
   vintageRug(16,L-4,26,46); // 열람실로 돌아가는 카펫
   // ── 배치 (화면 폭마다 같은 랜덤 배치, 겹치지 않게)
-  const r=rnd(7349+W*11+HH*7),placed=[[8,L-10,G.port?72:40,56],G.port?[W-92,8+T,76,112]:[W-64,22+T,58,84]].concat(T?[[Math.round(W/2)-40,0,80,T]]:[]),items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
+  const r=rnd(7349+W*11+HH*7),placed=[[8,L-10,G.port?72:40,56],G.port?[W-82,24+T,72,92]:[W-70,22+T,64,84]].concat(T?[[Math.round(W/2)-40,0,80,T]]:[]),items=[],hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const put=(w,h,x0,x1,y0,y1,pad)=>{for(let k=0;k<600;k++){const X=Math.round(x0+r()*(x1-x0)),Y=Math.round(y0+r()*(y1-y0)),rc=[X-pad,Y-pad,w+pad*2,h+pad*2];if(placed.some(p=>hit(rc,p)))continue;placed.push([X,Y,w,h]);return [X,Y]}return null};
-  items.push(['tower',G.port?W-82:W-60,G.port?112+T:102+T]);
+  items.push(['tower',G.port?W-76:W-66,G.port?112+T:102+T]);
   // 위쪽 벽: 포스트잇 보드 1개 + 책장 1~2개
   {const p=put(74,56,G.port?16:48,G.port?W-150:W-140,2+T,4+T,3);if(p)items.push(['board',p[0],p[1]+54])}
   {const p=put(68,50,G.port?16:48,W-136,4+T,6+T+(G.port?70:0),3);if(p)items.push(['shelf',p[0],p[1]+50])}
@@ -1107,10 +1113,10 @@ function drawRest(v){
   ZS=[];x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(restBg,0,0);
   const t=v.now/1000,o=[];
   RL.items.forEach(([k,X,Y],n)=>{
-    if(k==='tower')o.push([Y,()=>G.port?scaled(1.12,X-8,Y-100,72,108,X+24,Y,()=>catTower(X,Y,v.now)):catTower(X,Y,v.now)]);
+    if(k==='tower')o.push([Y,()=>catTower(X,Y,v.now)]);
     else if(k==='case')o.push([Y,()=>bookcase(X,Y)]);
     else if(k==='snack')o.push([Y+34,()=>cafeCounter(X,Y,991+n*37)]);
-    else if(k==='shelf')o.push([Y,()=>scaled(1.2,X+5,Y-46,52,52,X+30,Y,()=>bookcase(X+11,Y))]); // 라운지와 같은 선반, 휴게실에서는 20% 크게
+    else if(k==='shelf')o.push([Y,()=>bookcase(X+7,Y,1.2)]); // 라운지와 같은 선반, 휴게실에서는 20% 크게 (직접 크게 그림)
     else if(k==='couch')o.push([Y+30,()=>couch(X,Y,RL.items[n][3],RL.items[n][4])]);
     else if(k==='board')o.push([Y,()=>noteBoard(X,Y,577+n*13)]);
     else if(k==='fire')o.push([Y+4,()=>campfire(X,Y,t+n)]);
