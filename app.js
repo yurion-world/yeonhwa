@@ -1046,7 +1046,7 @@ if(window.visualViewport){const vf=()=>{if(fireOn){fitFire();rollLine()}};visual
 // 포물선 비행: 시작점에서 끝점까지, 가운데에서 높이 hgt만큼 솟아요
 function arcFrames(x0,y0,x1,y1,hgt,r0,r1,s0,s1,n){const f=[];for(let i=0;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-4*hgt*k*(1-k);f.push({transform:`translate(${x}px,${y}px) rotate(${r0+(r1-r0)*k}deg) scale(${s0+(s1-s0)*k})`})}return f}
 // 불 가운데(화면 기준 좌표)
-function fireXY(){const st=$('fireStage'),w=st.clientWidth,h=st.clientHeight;return {x:w*FCX/120,y:h*(FCY-10)/150}}
+function fireXY(){const st=$('fireStage'),w=st.clientWidth,h=st.clientHeight,up=st.classList.contains('writing')?h*.17:0;return {x:w*FCX/120,y:h*(FCY-10)/150-up}}
 const reduceMo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 오늘의 한 줄: 아래에서 천천히 올라오며 나타났다 사라져요 (계속 반복)
 function rollLine(){
@@ -1087,8 +1087,8 @@ function addWood(){
   a.onfinish=()=>{el.remove();land()};
 }
 // 고민 태우기: 종이가 구겨져 공이 된 뒤 불 속으로 던져져요
-function openWorry(){$('worryForm').hidden=false;$('lineBand').classList.add('off');$('btnWorry').setAttribute('aria-pressed','true');const t=$('worryText');t.value='';$('worryCount').textContent='0 / 60';t.focus()}
-function closeWorry(){$('worryForm').hidden=true;$('lineBand').classList.remove('off');$('btnWorry').setAttribute('aria-pressed','false')}
+function openWorry(){$('worryForm').hidden=false;$('fireStage').classList.add('writing');$('lineBand').classList.add('off');$('btnWorry').setAttribute('aria-pressed','true');const t=$('worryText');t.value='';$('worryCount').textContent='0 / 60';t.focus()}
+function closeWorry(){$('worryForm').hidden=true;$('fireStage').classList.remove('writing');$('lineBand').classList.remove('off');$('btnWorry').setAttribute('aria-pressed','false')}
 const CRUMPLE=[
  {c:'polygon(0 0,100% 0,100% 100%,0 100%)',t:'scale(1) rotate(0deg)',o:1},
  {c:'polygon(3% 6%,48% 0,97% 4%,100% 52%,94% 97%,50% 92%,4% 100%,0 46%)',t:'scale(.9,.8) rotate(-4deg)',o:.85},
@@ -1098,7 +1098,7 @@ const CRUMPLE=[
  {c:'polygon(34% 22%,66% 16%,86% 44%,78% 76%,50% 90%,22% 76%,14% 46%)',t:'scale(.2) rotate(-6deg)',o:0},
 ];
 function burnWorry(text){
-  const st=$('fireStage'),sr=st.getBoundingClientRect(),fr=$('worryForm').getBoundingClientRect();
+  const st=$('fireStage'),sr=st.getBoundingClientRect(),fr=$('worryPaper').getBoundingClientRect();
   const box={l:fr.left-sr.left,t:fr.top-sr.top,w:fr.width,h:Math.min(fr.height,110)};
   closeWorry();
   const done=()=>{flare(1);FireSnd.whoosh();fireNote('고민이 재가 되어 날아갔어요')};
@@ -1128,7 +1128,7 @@ $('btnWood').onclick=addWood;
 $('btnWorry').onclick=()=>{if($('worryForm').hidden)openWorry();else closeWorry()};
 $('worryCancel').onclick=closeWorry;
 $('fireCv').onclick=()=>{flare(.25)};
-$('fire').addEventListener('click',e=>{if(e.target.id!=='fire')return;if(!$('worryForm').hidden){$('worryText').blur();return}closeFire()});
+$('fire').addEventListener('click',e=>{if(e.target.id!=='fire')return;$('worryText').blur();closeWorry();closeFire()});
 // 팝업을 위로 쓸어 올리면 닫혀요 (버튼·글쓰기 칸에서는 안 움직여요)
 {let sy=null,sx=0,t0=0,dy=0;const pop=$('fireStage');
   pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,textarea,form')||!$('worryForm').hidden)return;sy=e.clientY;sx=e.clientX;t0=performance.now();dy=0});
