@@ -1141,6 +1141,7 @@ return {
   attach(c){cv=c;x=c.getContext('2d')},
   resize(w,h,g){W=w;HH=h;if(g)G=Object.assign({},G,g);cv.width=W;cv.height=HH;drawBg();drawRestBg()},
   drawRest,get restSpots(){return RL.spots},
+  get restFires(){return RL.items.filter(i=>i[0]==='fire').map(i=>({x:i[1],y:i[2]}))},
   get restBoard(){const b=RL.items.find(i=>i[0]==='board');return b?{x:b[1],y:b[2]-56,w:72,h:56}:null},
   get zSpots(){return ZS},
   drawRoom(v){

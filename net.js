@@ -56,7 +56,10 @@ const Net=(()=>{
   function remote(){
     if(!window.supabase||!supabase.createClient){emit('status','offline');return}
     mode='supabase';
-    const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{worker:true,params:{eventsPerSecond:8}}});db=sb;
+    let sb;
+    try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{worker:true,params:{eventsPerSecond:8}}})}
+    catch(e){try{sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:8}}})}catch(e2){emit('status','offline');return}}
+    db=sb;
     let ch=null,retry=null,gen=0;
     function open(){
       const my=++gen;
@@ -84,7 +87,7 @@ const Net=(()=>{
       trackRaw=s=>{if(my===gen&&ready)c.track(s).catch(()=>{})};
       sendRaw=(k,p)=>{if(my===gen&&ready)c.send({type:'broadcast',event:k,payload:p}).catch(()=>{})};
     }
-    open();
+    try{open()}catch(e){ready=false;emit('status','offline')}
     // 휴대폰 화면이 꺼졌다 켜지거나 인터넷이 다시 연결되면 확인하고 필요하면 다시 붙어요
     const check=()=>{if(document.hidden||retry)return;if(!ready||(ch&&ch.state!=='joined'))open()};
     document.addEventListener('visibilitychange',check);addEventListener('online',check);

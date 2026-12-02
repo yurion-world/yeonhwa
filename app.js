@@ -176,13 +176,14 @@ function free(){if(deskOn)hideDesk();
 $('room').addEventListener('click',e=>{
   const r=e.currentTarget.getBoundingClientRect();
   {const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;if(!me.inRest&&onCat(lx,ly)){catPoke();return}}
-  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 닉네임을 정해 주세요');return}
+  if(me.where==='out'){if(!me.name){showLogin();return}toast('입장하기를 누르면 열람실에 들어가요');return}
   const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;
   if(!me.inRest&&onCat(lx,ly)){catPoke();return}
   if(Skin.drawRest&&ly>LY-10&&ly<LY+44){
     if(!me.inRest&&lx>W-46&&lx<W-10){moveMe({x:W-28,y:LY},null,enterRest);return}
     if(me.inRest&&lx>10&&lx<46){moveMe({x:28,y:LY},null,exitRest);return}
   }
+  if(me.inRest&&Skin.restFires){const f=Skin.restFires.find(f=>Math.abs(lx-f.x)<=18&&ly>=f.y-30&&ly<=f.y+8);if(f){openFire();return}}
   if(me.inRest&&Skin.restBoard){const b=Skin.restBoard;if(lx>=b.x&&lx<=b.x+b.w&&ly>=b.y&&ly<=b.y+b.h){openNotes();return}}
   const t={x:Math.round(Math.min(W-22,Math.max(22,lx))),y:Math.round(Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,ly-20)))};
   moveMe(t,null);
@@ -292,7 +293,7 @@ const pop=$('pop');
 function closePop(){pop.hidden=true}
 function onSeat(i,el,e){
   e.stopPropagation();const u=seats[i];
-  if(me.where==='out'){toast(me.name?'입장하기를 누르면 열람실에 들어가요':'먼저 닉네임을 정해 주세요');return}
+  if(me.where==='out'){if(!me.name){showLogin();return}toast('입장하기를 누르면 열람실에 들어가요');return}
   if(!u){moveMe(null,i);return}
   if(u.isMe){closePop();return}
   if(u.arriving)return;
@@ -895,13 +896,251 @@ $('sumClose').onclick=()=>{$('summary').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('records').hidden=true;$('summary').hidden=true}});
 recLoad();
 /* ---------- 시작 ---------- */
-buildSeats();buildPick();layout();Net.start();renderMe();
+buildSeats();buildPick();layout();try{Net.start()}catch(e){console.error(e)}renderMe();
 setInterval(tick,250);
 setInterval(()=>{frame++;if(!animOn)renderSeats();drawDesk(frame)},600);
 setInterval(()=>{if(deskOn&&me.state==='study'){$('deskClock').textContent=deskTime(me.ms)}},250);
 setInterval(simStep,4500);
 setTimeout(joinSim,8000);setInterval(joinSim,20000);setInterval(balanceSims,500);
-const acc=loadAcc();
+let acc=null;try{acc=loadAcc()}catch(e){}
 if(acc&&acc.name){me.animal=acc.animal||'cat';me.name=acc.name;me.goal=acc.goal||'';me.provider=LOGIN_ENABLED?(acc.provider||'카카오'):'';renderMe();toast(`${me.name} 님, 어서 오세요!`);openRules(enterRoom)}
 else showLogin();
+
+/* ---------- 불멍 (휴게실 모닥불 팝업) ---------- */
+// 모닥불을 누르면 크게 타오르는 불을 보면서 오늘의 한 줄을 읽고, 장작을 넣거나 고민을 태울 수 있어요.
+// 장작 수는 내가 오늘 넣은 것만 이 브라우저에 세요 (한국 시간 자정에 0으로 돌아가요).
+const LINES=[
+ {t:'불은 장작을 탓하지 않아요.\n오늘 가진 만큼 태우면 돼요.'},
+ {t:'잠깐 멈추는 것도\n멀리 가는 방법 중 하나예요.'},
+ {t:'다 못 한 건 실패가 아니라\n내일로 넘어간 할 일이에요.'},
+ {t:'어제의 나보다 한 쪽만 더.\n그거면 충분해요.'},
+ {t:'우리는 만날 때에 떠날 것을 염려하는 것과 같이\n떠날 때에 다시 만날 것을 믿습니다.',by:'한용운, 「님의 침묵」'},
+ {t:'느려도 꺼지지 않으면\n결국 끝까지 타올라요.'},
+ {t:'오늘 공부한 한 시간은\n어디로도 사라지지 않아요.'},
+ {t:'지친 건 열심히 했다는 증거예요.\n오늘은 조금 쉬어 가도 돼요.'},
+ {t:'불씨 하나로도 밤은 밝아져요.\n작게 시작해도 괜찮아요.'},
+ {t:'모르는 걸 알게 되는 순간,\n그게 오늘의 가장 큰 수확이에요.'},
+ {t:'엄마야 누나야 강변 살자,\n뜰에는 반짝이는 금모래 빛.',by:'김소월, 「엄마야 누나야」'},
+ {t:'혼자 공부하는 것 같아도\n이 방엔 같은 마음들이 앉아 있어요.'},
+ {t:'타닥타닥, 걱정도 장작처럼\n조금씩 재가 되어 날아가요.'},
+ {t:'완벽한 하루보다\n포기하지 않은 하루가 더 멋져요.'},
+ {t:'숨 한 번 크게 쉬고,\n다시 펜을 잡을 힘이 생기면 그때 가요.'},
+ {t:'오늘의 목표가 작아 보여도\n쌓이면 내가 서 있을 땅이 돼요.'},
+ {t:'불멍 3분이면 머리가 맑아진대요.\n지금 딱 그 시간이에요.'},
+ {t:'틀린 문제는 다시 만날 친구예요.\n다음엔 웃으면서 인사해요.'},
+ {t:'꾸준함은 재능을 이기고,\n휴식은 꾸준함을 지켜줘요.'},
+ {t:'따뜻한 건 불뿐만이 아니에요.\n여기까지 온 당신도 따뜻해요.'},
+ {t:'내일의 나에게 줄 선물,\n오늘의 한 페이지.'},
+ {t:'빨리 가는 사람보다\n다시 앉는 사람이 끝까지 가요.'},
+ {t:'모닥불 앞에선 아무 말 안 해도 돼요.\n그냥 같이 있으면 돼요.'},
+ {t:'오늘 하루도 여기까지 온 나, 수고했어.'},
+];
+function todayLine(){const d=Math.floor((Date.now()+9*3600e3)/86400e3);return LINES[d%LINES.length]}
+const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const kstMidnight=()=>new Date(Date.parse(kstDay()+'T00:00:00+09:00')).toISOString();
+
+// 모닥불 소리: 음원 파일 없이 브라우저가 만들어요 (낮게 웅웅대는 불소리 + 타닥타닥 튀는 소리)
+const FireSnd=(()=>{
+  let ctx=null,out=null,white=null,brown=null,roar=null,timer=0,on=false;
+  function init(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
+    const n=ctx.sampleRate*2;white=ctx.createBuffer(1,n,ctx.sampleRate);brown=ctx.createBuffer(1,n,ctx.sampleRate);
+    const w=white.getChannelData(0),b=brown.getChannelData(0);let last=0;
+    for(let i=0;i<n;i++){w[i]=Math.random()*2-1;last=(last+.02*w[i])/1.02;b[i]=last*3.2}
+  }
+  function crack(t,vol,len){
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=white;
+    f.type='highpass';f.frequency.value=1200+Math.random()*2800;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+    s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*1.8);s.stop(t+len+.02);
+  }
+  function thump(t,vol){
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=brown;f.type='lowpass';f.frequency.value=260;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random());s.stop(t+.25);
+  }
+  function loop(){
+    if(!on)return;const t=ctx.currentTime+.02,b=fireBoost;
+    const n=Math.random()<.18+b*.3?2+Math.floor(Math.random()*3):1;
+    for(let i=0;i<n;i++)crack(t+i*(.015+Math.random()*.04),(.08+Math.random()*.22)*(1+b*.6),.006+Math.random()*.03);
+    timer=setTimeout(loop,(60+Math.random()*420)*(1-b*.55));
+  }
+  function start(){
+    try{if(!ctx)init();if(ctx.state==='suspended')ctx.resume()}catch(e){return}
+    if(on)return;on=true;
+    out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(out.gain.value,ctx.currentTime);out.gain.linearRampToValueAtTime(.9,ctx.currentTime+.8);
+    if(!roar){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),lfo=ctx.createOscillator(),lg=ctx.createGain();
+      s.buffer=brown;s.loop=true;f.type='lowpass';f.frequency.value=520;g.gain.value=.22;lfo.frequency.value=.23;lg.gain.value=.07;
+      lfo.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(out);s.start();lfo.start();roar={s,lfo}}
+    clearTimeout(timer);loop();
+  }
+  function stop(){
+    if(!ctx||!on)return;on=false;clearTimeout(timer);
+    out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setValueAtTime(out.gain.value,ctx.currentTime);out.gain.linearRampToValueAtTime(0,ctx.currentTime+.5);
+    setTimeout(()=>{if(!on&&roar){try{roar.s.stop();roar.lfo.stop()}catch(e){}roar=null}},600);
+  }
+  // 장작을 던질 때: 바람 가르는 휙 소리 (날아가는 시간만큼)
+  function toss(dur,left){if(!on)return;const t=ctx.currentTime+.005,d=Math.max(.25,dur);
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;s.buffer=white;
+    f.type='bandpass';f.Q.value=2.2;f.frequency.setValueAtTime(700,t);f.frequency.exponentialRampToValueAtTime(1900,t+d*.45);f.frequency.exponentialRampToValueAtTime(500,t+d);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+d*.4);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    s.connect(f);f.connect(g);
+    if(pn){pn.pan.setValueAtTime(left?-.7:.7,t);pn.pan.linearRampToValueAtTime(0,t+d);g.connect(pn);pn.connect(out)}else g.connect(out);
+    s.start(t,Math.random()*1.5);s.stop(t+d+.05)}
+  // 장작이 들어갈 때: 툭 + 타다닥
+  function wood(){if(!on)return;const t=ctx.currentTime+.01;thump(t,.5);for(let i=0;i<3;i++)crack(t+.03+i*.03+Math.random()*.03,.25+Math.random()*.15,.01+Math.random()*.025)}
+  // 고민이 탈 때: 화르륵
+  function whoosh(){if(!on)return;const t=ctx.currentTime+.01;thump(t,.6);
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=white;f.type='bandpass';f.Q.value=.8;
+    f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2600,t+.5);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+.9);
+    s.connect(f);f.connect(g);g.connect(out);s.start(t);s.stop(t+1);for(let i=0;i<6;i++)crack(t+.08+i*.07+Math.random()*.05,.3,.02)}
+  return {start,stop,wood,whoosh,toss};
+})();
+let musicWas=false,fireOn=false,fireRaf=0,fireBoost=0,fireLast=0,lineAnim=null;
+const WOOD_KEY='yeonhwa-wood',FCX=60,FCY=88;
+function myWood(){try{const o=JSON.parse(localStorage.getItem(WOOD_KEY)||'{}');return o.d===kstDay()?o.n||0:0}catch(e){return 0}}
+function setMyWood(n){try{localStorage.setItem(WOOD_KEY,JSON.stringify({d:kstDay(),n}))}catch(e){}}
+let myWoodN=0;
+function renderWood(bump){
+  const b=$('woodN');b.textContent='+'+myWoodN;b.classList.toggle('zero',!myWoodN);
+  if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}
+}
+// 큰 모닥불 (120×150 픽셀을 키워서 보여줘요). 아래쪽은 글이 올라오는 어두운 바닥이에요
+function drawBigFire(t,b){
+  const cv=$('fireCv'),g=cv.getContext('2d'),FW=cv.width,FH=cv.height,cx=FCX,cy=FCY;
+  const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
+  const ell=(x0,y0,rx,ry,c)=>{g.fillStyle=c;for(let y=-ry;y<=ry;y++){const hw=Math.round(rx*Math.sqrt(1-(y*y)/(ry*ry||1)));g.fillRect(x0-hw,y0+y,hw*2+1,1)}};
+  g.fillStyle='#22162a';g.fillRect(0,0,FW,FH);
+  for(let k=0;k<16;k++){const sx=(k*37+11)%FW,sy=(k*23+5)%46;if(Math.sin(t*1.3+k)>-.3)R(k%3?'#6b5a86':'#b8a8d8',sx,sy,1,1)}
+  const gl=g.createRadialGradient(cx,cy-16,4,cx,cy-16,56+b*18);gl.addColorStop(0,`rgba(255,150,70,${.42+b*.22})`);gl.addColorStop(1,'rgba(255,120,60,0)');g.fillStyle=gl;g.fillRect(0,0,FW,FH);
+  ell(cx,cy+4,42,9,'#2e1e2a');ell(cx,cy+3,35,7,'#3a2632');
+  const stones=k=>{const a=k/12*Math.PI*2,sx=Math.round(cx+Math.cos(a)*25),sy=Math.round(cy+Math.sin(a)*8);ell(sx,sy,5,3,'#3a2a3a');ell(sx,sy-1,4,2,'#8a8296');R('#b8b0c4',sx-2,sy-2,3,1)};
+  for(let k=0;k<12;k++)if(Math.sin(k/12*Math.PI*2)<0)stones(k);
+  R('#3a2030',cx-21,cy-6,42,9);R('#7a4a2a',cx-20,cy-5,40,7);R('#a86a3c',cx-20,cy-5,40,2);R('#d9a070',cx-21,cy-5,3,7);R('#d9a070',cx+18,cy-5,3,7);
+  R('#3a2030',cx-7,cy-13,14,17);R('#6a3e24',cx-6,cy-12,12,15);R('#a86a3c',cx-6,cy-12,3,15);
+  const ph=Math.floor(t*10),hh=[0,3,1,4][ph%4],big=1+b*.75;
+  const flame=(Hh,Wm,col,dy)=>{Hh=Math.round(Hh);for(let r=0;r<Hh;r++){const q=r/(Hh-1),hw=Math.max(0,Math.round(Wm*Math.min(1,Math.pow(q,.75)*1.15)*(q>.85?1-(q-.85)*1.2:1))),off=Math.round(Math.sin(ph*1.7+r*.35)*(1-q)*4);if(hw>0||r<2)R(col,cx-hw+off,cy-dy-Hh+r,hw*2+1,1)}};
+  flame((40+hh*2)*big,15+b*4,'#5a2030',2);flame((36+hh*2)*big,13+b*4,'#ff5a3c',3);flame((28+hh*2)*big,9+b*3,'#ff8a3a',3);flame((19+hh)*big,6+b*2,'#ffc14d',3);flame(10*big,3,'#fff2a8',3);
+  for(let k=0;k<12;k++)if(Math.sin(k/12*Math.PI*2)>=0)stones(k);
+  const n=7+Math.round(b*18);
+  for(let k=0;k<n;k++){const p=(t*(.6+(k%3)*.15)+k*.137)%1,ex=cx+Math.round(Math.sin(k*2.1+t*2)*(8+p*10)),ey=cy-24-Math.round(p*58*big);if(p<.85&&ey>2)R(k%2?'#ffc14d':'#ff8a3a',ex,ey,k%4?1:2,k%4?1:2)}
+}
+function fireLoop(now){
+  if(!fireOn)return;
+  const dt=Math.min(.1,(now-fireLast)/1000);fireLast=now;
+  fireBoost=Math.max(0,fireBoost-dt*.35);
+  drawBigFire(now/1000,fireBoost);
+  fireRaf=setTimeout(()=>requestAnimationFrame(fireLoop),70);
+}
+function flare(v){fireBoost=Math.min(1,fireBoost+v)}
+function fireNote(txt){const st=$('fireStage');st.querySelectorAll('.firenote').forEach(e=>e.remove());const d=document.createElement('div');d.className='firenote';d.textContent=txt;st.appendChild(d);setTimeout(()=>d.remove(),2900)}
+// 팝업을 상단바와 하단바 사이 가운데에 둬요
+function fitFire(){
+  const o=$('fire'),bar=document.querySelector('.bar'),hud=document.querySelector('.hud'),vv=window.visualViewport;
+  const vh=vv?vv.height:innerHeight,vt=vv?vv.offsetTop:0,kb=vh<innerHeight*.78;
+  o.style.setProperty('--vh',Math.round(vh)+'px');o.style.setProperty('--vt',Math.round(vt)+'px');
+  if(kb){o.style.setProperty('--ft','10px');o.style.setProperty('--fb','10px');return}
+  const t=bar?bar.getBoundingClientRect().bottom:0,h=hud&&hud.offsetParent?hud.getBoundingClientRect().top:innerHeight;
+  o.style.setProperty('--ft',Math.max(12,Math.round(t+12))+'px');o.style.setProperty('--fb',Math.max(12,Math.round(innerHeight-h+12))+'px');
+}
+if(window.visualViewport){const vf=()=>{if(fireOn){fitFire();rollLine()}};visualViewport.addEventListener('resize',vf);visualViewport.addEventListener('scroll',vf)}
+// 포물선 비행: 시작점에서 끝점까지, 가운데에서 높이 hgt만큼 솟아요
+function arcFrames(x0,y0,x1,y1,hgt,r0,r1,s0,s1,n){const f=[];for(let i=0;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-4*hgt*k*(1-k);f.push({transform:`translate(${x}px,${y}px) rotate(${r0+(r1-r0)*k}deg) scale(${s0+(s1-s0)*k})`})}return f}
+// 불 가운데(화면 기준 좌표)
+function fireXY(){const st=$('fireStage'),w=st.clientWidth,h=st.clientHeight;return {x:w*FCX/120,y:h*(FCY-10)/150}}
+const reduceMo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 오늘의 한 줄: 아래에서 천천히 올라오며 나타났다 사라져요 (계속 반복)
+function rollLine(){
+  if(lineAnim){lineAnim.cancel();lineAnim=null}
+  const win=$('lineWin'),roll=$('lineRoll');if(!fireOn)return;
+  const wh=win.clientHeight,rh=roll.offsetHeight;
+  if(reduceMo()||!roll.animate){roll.style.transform=`translateY(${Math.max(0,(wh-rh)/2)}px)`;return}
+  const dist=wh+rh,dur=dist/14*1000; // 1초에 14px, 천천히 읽힐 만큼
+  lineAnim=roll.animate([{transform:`translateY(${wh}px)`},{transform:`translateY(${-rh}px)`}],{duration:dur,iterations:Infinity,easing:'linear'});
+}
+function openFire(){
+  closePop&&closePop();
+  const L=todayLine();$('lineText').textContent=L.t.replace(/\s*\n\s*/g,' ');$('lineBy').textContent=L.by?'— '+L.by:'';$('lineBy').hidden=!L.by;
+  myWoodN=myWood();closeWorry();renderWood();fitFire();$('fire').hidden=false;$('fireStage').style.transform='';$('fireStage').style.opacity='';
+  fireOn=true;fireLast=performance.now();clearTimeout(fireRaf);requestAnimationFrame(fireLoop);
+  requestAnimationFrame(rollLine);FireSnd.start();
+  // 불멍 중에는 배경음악을 잠시 멈추고, 닫으면 다시 틀어요 (켜기/끄기 설정은 그대로)
+  musicWas=typeof Music!=='undefined'&&Music.on;if(musicWas)Music.stop();
+}
+function closeFire(){
+  FireSnd.stop();fireOn=false;if(musicWas&&typeof Music!=='undefined')Music.start();musicWas=false;clearTimeout(fireRaf);if(lineAnim){lineAnim.cancel();lineAnim=null}
+  $('fire').hidden=true;$('fireStage').querySelectorAll('.flylog,.worrypaper,.paperball,.firenote').forEach(e=>e.remove());
+}
+// 장작: 누를 때마다 바로 한 개씩 날아가요
+const LOG_SVG=`<svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-28 16 16)"><rect x="3" y="11" width="23" height="10" rx="3" fill="#f2c88e" stroke="#8a5a2e" stroke-width="2"/><path d="M7 14.5h9M10 18h11" stroke="#cf9a5c" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="26" cy="16" rx="3.4" ry="5" fill="#fff0d2" stroke="#8a5a2e" stroke-width="2"/><ellipse cx="26" cy="16" rx="1.3" ry="2.1" fill="none" stroke="#d9a868" stroke-width="1.2"/></g></svg>`;
+function addWood(){
+  const st=$('fireStage'),W=st.clientWidth,H=st.clientHeight,f=fireXY();
+  const ex=f.x+(Math.random()*16-8),ey=f.y+(Math.random()*8-4);
+  const land=()=>{flare(.32);FireSnd.wood();myWoodN++;setMyWood(myWoodN);renderWood(true)};
+  if(reduceMo()){land();return}
+  const left=Math.random()<.5,sx=left?-20:W+20,sy=H*(.35+Math.random()*.35);
+  const el=document.createElement('div');el.className='flylog';el.innerHTML=LOG_SVG;st.appendChild(el);
+  const spin=(left?1:-1)*(300+Math.random()*240),r0=Math.random()*60-30;
+  const fr=arcFrames(sx,sy,ex,ey,H*(.18+Math.random()*.14),r0,r0+spin,1.15,.6,14);
+  fr.push({transform:`translate(${ex}px,${ey+4}px) rotate(${r0+spin}deg) scale(.45)`,opacity:0});
+  const dur=620+Math.random()*120;FireSnd.toss(dur/1000,left);
+  const a=el.animate(fr,{duration:dur,easing:'linear'});
+  a.onfinish=()=>{el.remove();land()};
+}
+// 고민 태우기: 종이가 구겨져 공이 된 뒤 불 속으로 던져져요
+function openWorry(){$('worryForm').hidden=false;$('lineBand').classList.add('off');$('btnWorry').setAttribute('aria-pressed','true');const t=$('worryText');t.value='';$('worryCount').textContent='0 / 60';t.focus()}
+function closeWorry(){$('worryForm').hidden=true;$('lineBand').classList.remove('off');$('btnWorry').setAttribute('aria-pressed','false')}
+const CRUMPLE=[
+ {c:'polygon(0 0,100% 0,100% 100%,0 100%)',t:'scale(1) rotate(0deg)',o:1},
+ {c:'polygon(3% 6%,48% 0,97% 4%,100% 52%,94% 97%,50% 92%,4% 100%,0 46%)',t:'scale(.9,.8) rotate(-4deg)',o:.85},
+ {c:'polygon(10% 12%,40% 2%,72% 10%,96% 4%,88% 44%,100% 78%,64% 92%,34% 100%,6% 84%,12% 50%)',t:'scale(.72,.6) rotate(7deg)',o:.6},
+ {c:'polygon(20% 14%,52% 4%,84% 18%,94% 52%,80% 86%,46% 96%,14% 82%,4% 48%)',t:'scale(.5,.44) rotate(-9deg)',o:.35},
+ {c:'polygon(28% 18%,62% 8%,88% 34%,86% 70%,60% 92%,26% 86%,8% 58%,12% 30%)',t:'scale(.34,.32) rotate(13deg)',o:.15},
+ {c:'polygon(34% 22%,66% 16%,86% 44%,78% 76%,50% 90%,22% 76%,14% 46%)',t:'scale(.2) rotate(-6deg)',o:0},
+];
+function burnWorry(text){
+  const st=$('fireStage'),sr=st.getBoundingClientRect(),fr=$('worryForm').getBoundingClientRect();
+  const box={l:fr.left-sr.left,t:fr.top-sr.top,w:fr.width,h:Math.min(fr.height,110)};
+  closeWorry();
+  const done=()=>{flare(1);FireSnd.whoosh();fireNote('고민이 재가 되어 날아갔어요')};
+  if(reduceMo()||!st.animate){setTimeout(done,200);return}
+  const pp=document.createElement('div');pp.className='worrypaper';
+  const tx=document.createElement('span');tx.textContent=text;pp.appendChild(tx);
+  Object.assign(pp.style,{left:box.l+'px',top:box.t+'px',width:box.w+'px',height:box.h+'px'});st.appendChild(pp);
+  // 1) 스탑모션 구기기: 한 장면씩 툭툭 끊기며 작아져요 (구김 그림자도 장면마다 바뀌어요)
+  const shade=i=>i?`radial-gradient(circle at ${20+i*13}% ${30+(i%2)*30}%,rgba(140,110,80,${.12+i*.05}),transparent 55%),linear-gradient(${30+i*47}deg,transparent 45%,rgba(150,120,90,${.1+i*.04}) 50%,transparent 56%),linear-gradient(${120+i*33}deg,transparent 40%,rgba(150,120,90,${.08+i*.04}) 46%,transparent 52%)`:'linear-gradient(transparent,transparent)';
+  const a1=pp.animate(CRUMPLE.map((f,i)=>({clipPath:f.c,transform:f.t,backgroundImage:shade(i),easing:'steps(1,end)'})),{duration:CRUMPLE.length*110,fill:'forwards'});
+  tx.animate(CRUMPLE.map(f=>({opacity:f.o,easing:'steps(1,end)'})),{duration:CRUMPLE.length*110,fill:'forwards'});
+  a1.onfinish=()=>{
+    const cx=box.l+box.w/2,cy=box.t+box.h/2;pp.remove();
+    const ball=document.createElement('div');ball.className='paperball';st.appendChild(ball);
+    const f=fireXY(),H=st.clientHeight;
+    // 2) 구겨진 공을 포물선으로 휙 던져요
+    const fr2=arcFrames(cx,cy,f.x,f.y,H*.28,0,480,1,.5,16);
+    fr2[fr2.length-2].filter='brightness(.75) sepia(.6)';
+    fr2.push({transform:`translate(${f.x}px,${f.y+4}px) rotate(500deg) scale(.3)`,filter:'brightness(.3) sepia(1)',opacity:0});
+    FireSnd.toss(.8,false);const a2=ball.animate(fr2,{duration:820,easing:'linear'});
+    a2.onfinish=()=>{ball.remove();done()};
+  };
+}
+$('worryForm').addEventListener('submit',e=>{e.preventDefault();const t=$('worryText').value.trim();if(!t){$('worryText').focus();return}$('worryText').value='';burnWorry(t)});
+$('worryText').addEventListener('input',()=>{$('worryCount').textContent=`${$('worryText').value.length} / 60`});
+$('btnWood').onclick=addWood;
+$('btnWorry').onclick=()=>{if($('worryForm').hidden)openWorry();else closeWorry()};
+$('worryCancel').onclick=closeWorry;
+$('fireCv').onclick=()=>{flare(.25)};
+$('fire').addEventListener('click',e=>{if(e.target.id!=='fire')return;if(!$('worryForm').hidden){$('worryText').blur();return}closeFire()});
+// 팝업을 위로 쓸어 올리면 닫혀요 (버튼·글쓰기 칸에서는 안 움직여요)
+{let sy=null,sx=0,t0=0,dy=0;const pop=$('fireStage');
+  pop.addEventListener('pointerdown',e=>{if(e.target.closest('button,textarea,form')||!$('worryForm').hidden)return;sy=e.clientY;sx=e.clientX;t0=performance.now();dy=0});
+  pop.addEventListener('pointermove',e=>{if(sy==null)return;dy=Math.min(0,e.clientY-sy);if(dy<-6){pop.style.transition='none';pop.style.transform=`translateY(${dy}px)`;pop.style.opacity=String(Math.max(.3,1+dy/400))}});
+  const end=()=>{if(sy==null)return;const v=dy/Math.max(1,performance.now()-t0);sy=null;pop.style.transition='transform .25s ease-out,opacity .25s ease-out';
+    if(dy<-90||(dy<-30&&v<-.6)){pop.style.transform='translateY(-110vh)';pop.style.opacity='0';setTimeout(()=>{closeFire();pop.style.transition='';pop.style.transform='';pop.style.opacity=''},240)}
+    else{pop.style.transform='';pop.style.opacity=''}};
+  pop.addEventListener('pointerup',end);pop.addEventListener('pointercancel',end);
+  // 쓸어 올린 뒤에는 불 누르기(불꽃 키우기)가 같이 일어나지 않게
+  pop.addEventListener('click',e=>{if(dy<-6){e.stopPropagation();dy=0}},true);
+}
+document.addEventListener('visibilitychange',()=>{if(!fireOn)return;if(document.hidden)FireSnd.stop();else{FireSnd.start();if(typeof Music!=='undefined'&&Music.on){musicWas=true;Music.stop()}}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('fire').hidden)return;if(!$('worryForm').hidden)closeWorry();else closeFire()});
+addEventListener('resize',()=>{if(fireOn){fitFire();rollLine()}});
 }

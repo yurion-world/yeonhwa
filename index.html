@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&family=Gaegu:wght@400;700&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
-<link rel="stylesheet" href="skins/cozy.css?v=20261130l">
+<link rel="stylesheet" href="skins/cozy.css?v=20261202a">
 <style>
 /* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
    IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
@@ -301,6 +301,43 @@ body.port #btnMusic{top:84px;right:24px}
 .nrow .btn{margin:0}
 /* 책상 화면일 때는 뒤쪽 라운지가 옆으로 밀려 보이지 않게 */
 .stage.desking{overflow:hidden}
+/* 불멍 (휴게실 모닥불 팝업): 테두리 없이 불 화면 자체가 팝업 */
+#fire{background:rgba(12,6,16,.72);z-index:40;padding:var(--ft,20px) 16px var(--fb,20px);flex-direction:column;gap:12px;bottom:auto;height:var(--vh,100%);top:var(--vt,0px)}
+.firepop{position:relative;flex:none;width:min(420px,100%,calc((var(--vh,100vh) - var(--ft,20px) - var(--fb,20px) - var(--wb,0px) - 16px)*.8));touch-action:none;aspect-ratio:4/5;overflow:hidden;border-radius:18px;background:#22162a;box-shadow:0 18px 60px rgba(0,0,0,.55);user-select:none;-webkit-user-select:none}
+#fireCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:pointer}
+.firefade{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 62%,rgba(14,7,16,.82) 75%,#0e0710 90%);pointer-events:none}
+.woodcount{position:absolute;left:14px;top:12px;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;color:#ffe2b8}
+.woodcount b{font:400 34px/1 var(--f-digit);color:#ffc46b;text-shadow:0 0 12px rgba(255,140,60,.6);font-variant-numeric:tabular-nums}
+.woodcount b.zero{opacity:0}
+.woodcount b.bump{animation:wbump .32s cubic-bezier(.2,1.6,.4,1)}
+@keyframes wbump{0%{transform:scale(1.55)}100%{transform:scale(1)}}
+.woodcount small{font:400 13px/1.3 var(--f-display);color:rgba(255,226,184,.75);margin-top:4px}
+.firebtns{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:10px}
+.ficon{width:48px;height:48px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:14px;border:2px solid rgba(255,214,170,.35);background:rgba(255,236,214,.1);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ficon:active{transform:scale(.9);background:rgba(255,236,214,.22)}
+.ficon[aria-pressed=true]{background:rgba(255,190,110,.28);border-color:#ffc46b}
+.ficon svg{width:32px;height:32px}
+.flylog{position:absolute;left:0;top:0;width:70px;height:70px;margin:-35px 0 0 -35px;filter:drop-shadow(0 0 6px rgba(255,214,150,.6));pointer-events:none;z-index:3}
+.lineband{position:absolute;left:0;right:0;top:73.5%;bottom:3%;display:flex;flex-direction:column;align-items:center;padding:0 22px;pointer-events:none}
+.linelabel{font:400 20px/1 var(--f-display);color:#ffb35c}
+.linewin{position:relative;flex:1;width:100%;overflow:hidden;margin-top:6px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 62%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 30%,#000 62%,transparent)}
+.lineroll{position:absolute;left:0;right:0;top:0;text-align:center}
+.lineroll p{margin:0;font-family:"Noto Serif KR",serif;font-size:16px;line-height:1.75;color:#fff1de;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.lineroll small{display:block;margin-top:6px;font-size:12px;color:rgba(255,226,184,.6)}
+.worrypanel{position:absolute;left:14px;right:14px;bottom:14px;padding:12px 12px 8px;background:#fffaf0;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:4;animation:wpanel .25s ease-out}
+@keyframes wpanel{from{opacity:0;transform:translateY(16px)}}
+.worrypanel textarea{display:block;width:100%;height:76px;padding:2px 4px;border:0;background:transparent;font-family:"LeeSeoyun","Gaegu",cursive;font-size:21px;line-height:1.4;color:#2b2238;resize:none;outline:none}
+.wrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.wrow span{margin-right:auto;font-size:12px;color:#9a8a96}
+.wbtn{min-height:38px;padding:4px 14px;border:0;border-radius:8px;background:#ff8a3a;color:#fff;font:400 16px/1 var(--f-display);cursor:pointer}
+.wbtn.ghost{background:transparent;color:#7a6a76;border:1.5px solid #cdbfc8}
+.wnote{margin:4px 0 0;font-size:11px;color:#8a7a86}
+.worrypaper{position:absolute;z-index:5;background-image:linear-gradient(transparent,transparent);padding:10px 12px;background:#fffaf0;border-radius:4px;font-family:"LeeSeoyun","Gaegu",cursive;font-size:19px;line-height:1.35;color:#2b2238;text-align:center;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.paperball{position:absolute;z-index:5;width:34px;height:34px;margin:-17px 0 0 -17px;left:0;top:0;border-radius:46% 54% 50% 48%/52% 44% 56% 48%;pointer-events:none;background:radial-gradient(circle at 34% 30%,#fffdf6 0 18%,transparent 19%),repeating-conic-gradient(from 20deg,#fffaf0 0 22deg,#e9dcc6 22deg 34deg,#f7eedd 34deg 61deg,#dccdb4 61deg 72deg);box-shadow:inset -4px -5px 8px rgba(120,90,60,.35),0 3px 8px rgba(0,0,0,.35)}
+.firenote{position:absolute;left:50%;top:18px;transform:translateX(-50%);font:400 15px/1.3 var(--f-display);color:#ffe2b8;white-space:nowrap;pointer-events:none;z-index:4;animation:fnote 2.8s ease-out forwards}
+@keyframes fnote{0%{opacity:0;transform:translate(-50%,8px)}15%,70%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
+.lineband.off{opacity:0;transition:opacity .2s}
+.lineband{transition:opacity .4s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bubble.z i{opacity:1}.bubble.z i:nth-child(2){left:12px;bottom:16px}.bubble.z i:nth-child(3){left:22px;bottom:30px}}
 </style>
 <script data-goatcounter="https://yeonhwa.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -413,6 +450,24 @@ body.port #btnMusic{top:84px;right:24px}
   </div>
 </div>
 
+<div class="overlay" id="fire" hidden>
+  <div class="firepop" id="fireStage" role="dialog" aria-label="모닥불 불멍 (바깥을 누르면 닫혀요)">
+    <canvas id="fireCv" width="120" height="150" aria-hidden="true"></canvas>
+    <div class="firefade"></div>
+    <div class="woodcount"><b id="woodN" class="zero">+0</b></div>
+    <div class="firebtns">
+      <button type="button" class="ficon" id="btnWood" aria-label="장작 넣기" title="장작 넣기"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-28 16 16)"><rect x="3" y="11" width="23" height="10" rx="3" fill="#f2c88e" stroke="#8a5a2e" stroke-width="2"/><path d="M7 14.5h9M10 18h11" stroke="#cf9a5c" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="26" cy="16" rx="3.4" ry="5" fill="#fff0d2" stroke="#8a5a2e" stroke-width="2"/><ellipse cx="26" cy="16" rx="1.3" ry="2.1" fill="none" stroke="#d9a868" stroke-width="1.2"/></g></svg></button>
+      <button type="button" class="ficon" id="btnWorry" aria-label="고민 태우기" title="고민 태우기" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h13l5 5v17H6z" fill="#fffaf0" stroke="#3a2030" stroke-width="2" stroke-linejoin="round"/><path d="M19 5v5h5" fill="none" stroke="#3a2030" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 15h8M9.5 19h10M9.5 23h6" stroke="#bba9c6" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="lineband" id="lineBand"><span class="linelabel">오늘의 한 줄</span><div class="linewin" id="lineWin"><div class="lineroll" id="lineRoll"><p id="lineText"></p><small id="lineBy"></small></div></div></div>
+    <form class="worrypanel" id="worryForm" hidden>
+      <textarea id="worryText" maxlength="60" placeholder="태워버리고 싶은 고민을 적어보세요" aria-label="태울 고민"></textarea>
+      <div class="wrow"><span id="worryCount">0 / 60</span><button type="button" class="wbtn ghost" id="worryCancel">취소</button><button type="submit" class="wbtn">불에 던지기</button></div>
+      <p class="wnote">적은 내용은 어디에도 저장되지 않고 불과 함께 사라져요</p>
+    </form>
+  </div>
+</div>
+
 <div class="overlay" id="cheers" hidden>
   <div class="dialog" role="dialog" aria-labelledby="cheersTitle">
     <h3 id="cheersTitle">받은 응원</h3>
@@ -474,10 +529,10 @@ body.port #btnMusic{top:84px;right:24px}
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="skins/cozy.js?v=20261130l"></script>
-<script src="vendor/supabase.js?v=20261130l"></script>
-<script src="net.js?v=20261130l"></script>
-<script src="app.js?v=20261130l"></script>
-<script src="music.js?v=20261130l"></script>
+<script src="skins/cozy.js?v=20261202a"></script>
+<script src="vendor/supabase.js?v=20261202a"></script>
+<script src="net.js?v=20261202a"></script>
+<script src="app.js?v=20261202a"></script>
+<script src="music.js?v=20261202a"></script>
 </body>
 </html>
