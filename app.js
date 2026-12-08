@@ -5,6 +5,7 @@
    ===================================================================== */
 {
 const $=id=>document.getElementById(id);
+let focusOn=false; // 집중 모드: 공부 화면만 꽉 차고 알림·팝업이 안 떠요
 const CFG={normal:{check:7200,resp:180,drowsy:1800},demo:{check:15,resp:8,drowsy:15}};
 let cfg=CFG.normal; // 시연 모드는 꺼 둠 (켜려면 CFG.demo)
 const H=3600,M=60;
@@ -119,7 +120,7 @@ function catPoke(){
   CAT.pose=pose;CAT.start=now;CAT.until=now+dur;
 }
 // 고양이 꼬리·걸음이 부드럽게 움직이도록 라운지를 자주 다시 그려요
-setInterval(()=>{if(!animOn&&!deskOn&&!document.hidden)drawRoom(frame)},100);
+setInterval(()=>{if(!animOn&&!focusOn&&!document.hidden)drawRoom(frame)},100);
 // 책상 화면: 촛불이 일렁이도록 자주 다시 그림
 setInterval(()=>{if(deskOn&&!document.hidden)drawDesk(frame)},140);
 function onCat(lx,ly){const C=W/2,Y=LY+4;return Math.abs(lx-C)<16&&ly>Y-14&&ly<Y+16}
@@ -152,17 +153,18 @@ function moveMe(target,si,then){
   if(si!==null){pts=seatPath(start,si,fromSeat);seats[si]=me;me.arriving=true;me.res=si;me.target=null;me.sAt=Date.now()}
   else{pts=loungePath(start,fromSeat,target);me.target=target}
   me.where='walk';me.seat=null;
-  walk(me,pts,false,()=>{
+  const mw=walk(me,pts,false,()=>{
     me.target=null;
     if(si!==null){me.res=null;me.where='seat';me.seat=si;me.state='study';me.onBreak=false;me.lastSeat=si;me.next=cfg.check;me.prompt=false;me.pending=0;toast(`${si+1}번 자리에 앉았어요. 집중 시작!`);showDesk()}
     else{me.where='lounge';me.state='lounge';me.px=target.x;me.py=target.y;if(then)then()}
   });
+  if(then)mw.dur=Math.min(mw.dur,800); // 다른 방으로 갈 때: 걷기 0.8초 + 전환 화면 1.1초, 어디서 출발해도 2초 안에 도착
   renderSeats();renderMe();
 }
 function enterRoom(){
   me.where='walk';me.state='lounge';me.ms=me.ms||0;
   const p={x:28,y:LY},st0={x:4,y:LY};
-  walk(me,[st0,p],false,()=>{me.where='lounge';me.px=p.x;me.py=p.y;toast('바닥을 누르면 걸어가고, 빈자리를 누르면 앉아요')});
+  walk(me,[st0,p],false,()=>{me.where='lounge';me.px=p.x;me.py=p.y});
   renderSeats();renderMe();
 }
 function free(){if(deskOn)hideDesk();
@@ -177,6 +179,7 @@ $('room').addEventListener('click',e=>{
   const r=e.currentTarget.getBoundingClientRect();
   {const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;if(!me.inRest&&onCat(lx,ly)){catPoke();return}}
   if(me.where==='out'){if(!me.name){showLogin();return}toast('입장하기를 누르면 열람실에 들어가요');return}
+  if(deskOn){toast('자리에서 일어나려면 휴식하기를 눌러 주세요');return}
   const lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*HH;
   if(!me.inRest&&onCat(lx,ly)){catPoke();return}
   if(Skin.drawRest&&ly>LY-10&&ly<LY+44){
@@ -238,11 +241,12 @@ function renderSeats(){
 function bubble(i,text){const b=document.createElement('span');b.className='bubble';b.textContent=text;seatEls[i].appendChild(b);setTimeout(()=>b.remove(),2600)}
 function bubbleMe(text){if(me.where==='seat')bubble(me.seat,text);else if(!$('meTag').hidden){const b=document.createElement('span');b.className='bubble';b.textContent=text;$('meTag').appendChild(b);setTimeout(()=>b.remove(),2600)}}
 let toastT;
-function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2800)}
+function toast(t){if(focusOn)return;const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2800)}
 
 /* ---------- HUD ---------- */
 function renderMe(){
-  {const tt=$('roomTitle');tt.textContent=me.inRest?'휴게실':'스터디홀';tt.hidden=deskOn}
+  {const tt=$('roomTitle');tt.textContent=me.inRest?'휴게실':'스터디홀';tt.hidden=false}
+  $('btnFocus').hidden=!deskOn||me.state!=='study'
   $('myTime').textContent=hms(me.ms);
   const st=me.where==='seat'?me.state:me.where;
   const pill=$('myPill');pill.className='pill '+(st==='out'?'empty':st==='walk'?'lounge':st);
@@ -294,7 +298,7 @@ function closePop(){pop.hidden=true}
 function onSeat(i,el,e){
   e.stopPropagation();const u=seats[i];
   if(me.where==='out'){if(!me.name){showLogin();return}toast('입장하기를 누르면 열람실에 들어가요');return}
-  if(!u){moveMe(null,i);return}
+  if(!u){if(deskOn){toast('자리를 옮기려면 먼저 휴식하기를 눌러 주세요');return}moveMe(null,i);return}
   if(u.isMe){closePop();return}
   if(u.arriving)return;
   const opts=[['화이팅!','화이팅'],['수고했어요','수고했어요']];
@@ -470,7 +474,7 @@ function tick(){
   if(me.where==='seat'){
     if(me.state==='study'){
       if(me.prompt){me.pending+=dt;me.resp-=dt;if(me.resp<=0){goDrowsy();toast('응답이 없어 졸음 상태가 됐어요')}}
-      else{me.ms+=dt;me.next-=dt;if(me.next<=0){me.prompt=true;me.resp=cfg.resp;recEvent('asked');closePop();$('check').hidden=false;$('btnConfirm').focus()}}
+      else{me.ms+=dt;me.next-=dt;if(me.next<=0&&!focusOn){me.prompt=true;me.resp=cfg.resp;recEvent('asked');closePop();$('check').hidden=false;$('btnConfirm').focus()}}
     }else if(me.state==='drowsy'){me.drowsy-=dt;if(me.drowsy<=0)kick()}
   }
   recTick();
@@ -484,27 +488,36 @@ let lastW=0;
 function portGeo(){const TOP=52;PR={t0:TOP,t1:TOP+66,b1:HH-52,b0:HH-118};LMIN=PR.t1+44;LMAX=PR.b0-40;LY=Math.round((LMIN+LMAX)/2);RMIN=56;RMAX=HH-46}
 function landGeo(){PR=null;LY=100;LMIN=60;LMAX=140;RMIN=44;RMAX=186}
 function layout(){
+  if(focusOn)return; // 집중 모드에서는 라운지가 안 보여요
   const st=$('stage');
   const port=innerWidth<640&&innerHeight>innerWidth*1.1;
   document.body.classList.toggle('port',port);
-  const sh=st.clientHeight,sw=st.clientWidth;
+  // 반반 화면: 휴대폰은 방 크기를 그대로 두고 위아래로 밀어서 보고, PC는 방 전체가 위쪽 절반에 들어가요
+  const sw=st.clientWidth,sh=st.clientHeight+(deskOn&&port?$('deskView').offsetHeight:0);
+  // 긴 휴대폰은 공부 화면을 큰 세로 장면에 딱 맞는 높이로 (빈 벽이 남지 않게)
+  {const need=Math.ceil(sw*170/(Skin.mobileW||186)),fit=deskOn&&port&&sh*.56>=need;$('deskView').style.flex=fit?`0 0 ${need+3}px`:''}
   let s,nw,nh;
-  if(port){s=Math.min(sw/230,sh/392);nw=Math.floor(sw/s);nh=Math.floor(sh/s)}
+  // PC 반반 화면(좌우): 왼쪽 칸이 길쭉하면 휴대폰처럼 3자리×4줄로 배치해서 꽉 채워요
+  const tallMap=port||(deskOn&&sw<sh*1.15);
+  if(tallMap){s=Math.min(sw/230,sh/392);nw=Math.floor(sw/s);nh=Math.floor(sh/s)}
+  else if(deskOn){nh=232;s=Math.min(sw/300,sh/nh);nw=Math.max(300,Math.floor(sw/s))}
   else{nh=232;s=Skin.scale===1?Math.max(2,Math.floor(sh/nh)):Math.max(1.6,sh/nh);nw=Math.max(300,Math.min(520,Math.floor(sw/s)))}
-  if(nw!==W||nh!==HH||port!==PORT||!lastW){
+  if(nw!==W||nh!==HH||tallMap!==PORT||!lastW){
     walkers.forEach(w=>{w.u.arriving=false;w.done&&w.done()});walkers=[];
-    const fx=me.px/W,fy=me.py-LY;
-    PORT=port;W=nw;HH=nh;if(PORT)portGeo();else landGeo();
+    const fx=me.px/W,fy=me.py-LY,oW=W,oLY=LY;
+    PORT=tallMap;W=nw;HH=nh;if(PORT)portGeo();else landGeo();
     Skin.resize(W,HH,{port:PORT,LY,LMIN,LMAX,TOP:PORT?48:0,fig:PORT?1.1:1,rows:PORT?[PR.t0,PR.t1,PR.b0,PR.b1]:null});placeSeats();
     me.px=Math.min(W-22,Math.max(22,Math.round(fx*W)));me.py=Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,LY+fy));
-    remotes.forEach(u=>{if(u.where==='lounge'){u.py=Math.min(LMAX,Math.max(LMIN,u.py))}});
+    remotes.forEach(u=>{if(u.where==='lounge'){const r=u.hall==='rest';u.px=Math.min(W-22,Math.max(22,Math.round(u.px/oW*W)));u.py=Math.min(r?RMAX:LMAX,Math.max(r?RMIN:LMIN,u.py-oLY+LY))}});
   }
   lastW=sw;
   // 방 이름 자막은 지도 안에 붙여 둬요 (화면을 확대·축소해도 같이 움직여요)
-  {const tt=$('roomTitle'),mp=$('map');if(tt.parentNode!==mp)mp.appendChild(tt);const off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(port?32:Math.max(3,off/2-15)-off)+'px'}
+  {const tt=$('roomTitle'),mp=$('map');if(tt.parentNode!==mp)mp.appendChild(tt);const off=Math.max(0,(sh-Math.round(HH*s))/2);tt.style.top=Math.round(tallMap?(port?32:Math.round(24*s-15)):Math.max(3,off/2-15)-off)+'px'}
   const m=$('map');m.style.setProperty('--zs',s);m.style.width=Math.round(W*s)+'px';m.style.height=Math.round(HH*s)+'px';
   renderSeats();
-  st.scrollLeft=deskOn?0:(st.scrollWidth-st.clientWidth)/2;
+  st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;
+  // 반반 화면: 위쪽 자리(1~6번)면 방 위쪽, 아래쪽 자리(7~12번)면 방 아래쪽만 보여줘요
+  st.scrollTop=deskOn&&me.seat>=6?st.scrollHeight:0;
 }
 let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(layout,120)});
 
@@ -592,9 +605,9 @@ $('btnMain').onclick=()=>{
 function startBreak(){
   const si=me.seat;if(si==null)return;
   recEvent('breaks');if(deskOn)hideDesk();
-  me.onBreak=true;me.lastSeat=si;
+  me.onBreak=false;me.lastSeat=si; // 휴식하기 = 퇴실
   const a=seatAnchor(si);moveMe({x:Math.round(Math.min(W-24,Math.max(24,a.x))),y:si<6?LMIN+24:LMAX-16},null);
-  toast('편하게 쉬고 오세요. 공부 시간은 멈춰요');
+  leaveSummary(false);
 }
 // 다시 공부하기: 원래 자리가 비어 있으면 그 자리로, 아니면 가까운 빈자리로. 꽉 찼으면 기다려요.
 function backToStudy(){
@@ -607,6 +620,7 @@ function backToStudy(){
   moveMe(null,si);
 }
 function leaveToLounge(kicked,quiet){
+  if(deskOn)hideDesk(); // 방 배치를 먼저 원래대로 돌린 다음 위치를 계산해요
   if(me.where!=='seat'&&me.res==null&&me.onBreak){me.onBreak=false;renderSeats();renderMe();if(!quiet)leaveSummary(kicked);return}
   const si=me.where==='seat'?me.seat:me.res;
   const a=si!=null?seatAnchor(si):{x:28,y:LY};
@@ -652,7 +666,7 @@ function enterRest(){roomFade('휴게실',enterRestNow)}
 function enterRestNow(){
   me.inRest=true;$('map').classList.add('resting');me.where='walk';
   walk(me,[{x:28,y:LY},{x:56,y:LY+8}],true,()=>{me.where='lounge';me.px=56;me.py=LY+8});
-  toast('휴게실에 왔어요. 여기서는 공부 시간이 쌓이지 않아요');renderSeats();renderMe();setTimeout(restTalk,600);
+  renderSeats();renderMe();setTimeout(restTalk,600);
 }
 function exitRest(then){roomFade('스터디홀',()=>exitRestNow(then))}
 function exitRestNow(then){
@@ -783,19 +797,15 @@ const DW=Skin.desk.w,DH=Skin.desk.h;
 let deskOn=false;
 function deskFit(){
   // 정수 배율로 확대하고, 남는 부분은 장면(벽·책상)을 넓혀서 화면을 꽉 채움
-  const st=$('stage'),box=$('deskBox'),sw=st.clientWidth,sh=st.clientHeight;
-  let sc=Math.min(sw/DW,sh/DH);if(Skin.scale===1)sc=Math.max(1,Math.floor(sc));
+  const st=$('deskView'),box=$('deskBox'),sw=st.clientWidth,sh=st.clientHeight;
+  let sc=Math.min(sw/DW,sh/DH);if(Skin.scale===1)sc=focusOn?Math.max(1,Math.floor(sc)):sc; // 반반 화면은 장면 전체가 안 잘리게 딱 맞춰요
   // 세로 휴대폰: 책상 가운데(시계~포스트잇)를 화면 폭에 맞게 크게 보여주고,
   // 남는 높이는 위(벽)와 아래(책상)에 나눠요
-  const tall=!!Skin.mobileW&&sh>sw*1.15;
+  const tall=!!Skin.mobileW&&sh>=Math.floor(sw*170/Skin.mobileW);
   if(tall)sc=sw/Skin.mobileW;
   let lw=DW,lh=DH;
   if(Skin.setDeskSize){lw=tall?Skin.mobileW:Math.max(DW,Math.ceil(sw/sc));lh=Math.max(DH,Math.ceil(sh/sc));Skin.setDeskSize(lw,lh,tall)}
   box.style.setProperty('--zs',sc);box.style.width=Math.round(lw*sc)+'px';box.style.height=Math.round(lh*sc)+'px';
-  // 휴대폰 책상 화면: 스피커 버튼을 커튼 위 빈 벽으로
-  const mb=$('btnMusic');
-  if(tall){const r=st.getBoundingClientRect(),top=r.top+(sh-lh*sc)/2;mb.style.top=Math.round(top+8.5*sc-14)+'px';mb.style.right='8px'}else{mb.style.top='';mb.style.right=''}
-
   deskOverlayPos();
 }
 function deskV(){return Skin.deskView||{lw:DW,lh:DH,ox:0,oy:0}}
@@ -806,8 +816,21 @@ function deskOverlayPos(){
 function deskXY(e){const r=$('deskCv').getBoundingClientRect(),v=deskV();return [(e.clientX-r.left)/r.width*v.lw-v.ox,(e.clientY-r.top)/r.height*v.lh-v.oy]}
 $('deskCv').addEventListener('click',e=>{if(Skin.deskClick&&Skin.deskClick(...deskXY(e)))drawDesk(frame)});
 $('deskCv').addEventListener('mousemove',e=>{$('deskCv').style.cursor=Skin.deskHit&&Skin.deskHit(...deskXY(e))?'pointer':''});
-function showDesk(){deskOn=true;$('stage').classList.add('desking');$('stage').scrollLeft=0;$('deskView').hidden=false;deskOverlayPos();deskFit();drawDesk(frame);renderMe()}
-function hideDesk(){deskOn=false;const st=$('stage');$('btnMusic').style.top='';$('btnMusic').style.right='';st.classList.remove('desking');$('deskView').hidden=true;st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;renderMe()}
+function showDesk(){deskOn=true;document.body.classList.add('split');$('stage').classList.add('desking');$('deskView').hidden=false;renderMe();layout();deskOverlayPos();deskFit();drawDesk(frame)}
+function hideDesk(){if(focusOn)setFocus(false);deskOn=false;document.body.classList.remove('split');$('stage').classList.remove('desking');$('deskView').hidden=true;renderMe();layout()}
+// 집중 모드 켜기/끄기. 켜 둔 동안 2시간이 지났으면, 직접 끈 것을 '공부 중' 확인으로 쳐요.
+function setFocus(on){
+  if(on&&(!deskOn||me.state!=='study'||me.prompt))return;
+  if(on){closePop();clearTimeout(toastT);$('toast').hidden=true}
+  focusOn=on;document.body.classList.toggle('focus',on);
+  const b=$('btnFocus');b.textContent=on?'집중 끄기':'집중 모드';b.setAttribute('aria-pressed',on);
+  $('deskView').style.flex='';
+  if(!on&&me.next<=0)me.next=cfg.check;
+  if(!on)layout();
+  deskFit();drawDesk(frame);
+}
+$('btnFocus').onclick=()=>setFocus(!focusOn);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&focusOn)setFocus(false)});
 function drawDesk(f){
   if(!deskOn)return;
   Skin.drawDesk($('deskCv'),f,me.state);{const v=deskV();syncZ($('deskBox'),Skin.zSpots.map(p=>({x:p.x+v.ox,y:p.y+v.oy,id:p.id})),v.lw,v.lh)}
@@ -821,7 +844,7 @@ function randLounge(){
   return {x:Math.round(W/2)+44,y:LY+12};
 }
 
-window.addEventListener('resize',()=>{if(deskOn){deskFit()}});
+window.addEventListener('resize',()=>{if(deskOn){deskFit();setTimeout(()=>{if(deskOn)deskFit()},160)}});
 /* ---------- 공부 기록 (시연: 이 브라우저에 저장, 실제 버전은 계정에 저장) ---------- */
 const REC_KEY='yeonhwa-records';
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -1038,6 +1061,13 @@ function fitFire(){
   const o=$('fire'),bar=document.querySelector('.bar'),hud=document.querySelector('.hud'),vv=window.visualViewport;
   const vh=vv?vv.height:innerHeight,vt=vv?vv.offsetTop:0,kb=vh<innerHeight*.78;
   o.style.setProperty('--vh',Math.round(vh)+'px');o.style.setProperty('--vt',Math.round(vt)+'px');
+  if(o.classList.contains('kb')){
+    // 앱 안 미리보기에서는 키보드 높이를 알 수 없어서, 화면이 안 줄었으면 키보드 자리를 넉넉히 비워 둬요
+    const real=vh<kbBase*.85,st=$('fireStage');
+    o.style.setProperty('--ft','calc(8px + env(safe-area-inset-top,0px))');o.style.setProperty('--fb',(real?8:Math.round(Math.min(350,kbBase*.47)))+'px');
+    const cvH=$('fireCv').offsetHeight,pt=$('worryPaper').offsetTop+$('worryForm').offsetTop;
+    st.style.setProperty('--up',Math.round(Math.max(0,cvH*.64-pt))+'px');return;
+  }
   if(kb){o.style.setProperty('--ft','10px');o.style.setProperty('--fb','10px');return}
   const t=bar?bar.getBoundingClientRect().bottom:0,h=hud&&hud.offsetParent?hud.getBoundingClientRect().top:innerHeight;
   o.style.setProperty('--ft',Math.max(12,Math.round(t+12))+'px');o.style.setProperty('--fb',Math.max(12,Math.round(innerHeight-h+12))+'px');
@@ -1046,7 +1076,7 @@ if(window.visualViewport){const vf=()=>{if(fireOn){fitFire();rollLine()}};visual
 // 포물선 비행: 시작점에서 끝점까지, 가운데에서 높이 hgt만큼 솟아요
 function arcFrames(x0,y0,x1,y1,hgt,r0,r1,s0,s1,n){const f=[];for(let i=0;i<=n;i++){const k=i/n,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-4*hgt*k*(1-k);f.push({transform:`translate(${x}px,${y}px) rotate(${r0+(r1-r0)*k}deg) scale(${s0+(s1-s0)*k})`})}return f}
 // 불 가운데(화면 기준 좌표)
-function fireXY(){const st=$('fireStage'),w=st.clientWidth,h=st.clientHeight,up=st.classList.contains('writing')?h*.17:0;return {x:w*FCX/120,y:h*(FCY-10)/150-up}}
+function fireXY(){const st=$('fireStage'),w=st.clientWidth,h=$('fireCv').offsetHeight,up=st.classList.contains('kb')?parseFloat(st.style.getPropertyValue('--up'))||0:st.classList.contains('writing')?h*.17:0;return {x:w*FCX/120,y:h*(FCY-10)/150-up}}
 const reduceMo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // 오늘의 한 줄: 아래에서 천천히 올라오며 나타났다 사라져요 (계속 반복)
 function rollLine(){
@@ -1087,8 +1117,10 @@ function addWood(){
   a.onfinish=()=>{el.remove();land()};
 }
 // 고민 태우기: 종이가 구겨져 공이 된 뒤 불 속으로 던져져요
-function openWorry(){$('worryForm').hidden=false;$('fireStage').classList.add('writing');$('lineBand').classList.add('off');$('btnWorry').setAttribute('aria-pressed','true');const t=$('worryText');t.value='';$('worryCount').textContent='0 / 60';t.focus()}
-function closeWorry(){$('worryForm').hidden=true;$('fireStage').classList.remove('writing');$('lineBand').classList.remove('off');$('btnWorry').setAttribute('aria-pressed','false')}
+let kbBase=innerHeight;
+function setKb(on){$('fire').classList.toggle('kb',on);$('fireStage').classList.toggle('kb',on)}
+function openWorry(){$('worryForm').hidden=false;$('fireStage').classList.add('writing');if(matchMedia('(pointer:coarse)').matches){kbBase=innerHeight;setKb(true);fitFire()}$('lineBand').classList.add('off');$('btnWorry').setAttribute('aria-pressed','true');const t=$('worryText');t.value='';$('worryCount').textContent='0 / 60';t.focus()}
+function closeWorry(){if($('fire').classList.contains('kb')){$('worryText').blur();setKb(false);fitFire();rollLine()}$('worryForm').hidden=true;$('fireStage').classList.remove('writing');$('lineBand').classList.remove('off');$('btnWorry').setAttribute('aria-pressed','false')}
 const CRUMPLE=[
  {c:'polygon(0 0,100% 0,100% 100%,0 100%)',t:'scale(1) rotate(0deg)',o:1},
  {c:'polygon(3% 6%,48% 0,97% 4%,100% 52%,94% 97%,50% 92%,4% 100%,0 46%)',t:'scale(.9,.8) rotate(-4deg)',o:.85},

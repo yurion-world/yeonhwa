@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=VT323&family=Noto+Serif+KR:wght@400;600&family=Gaegu:wght@400;700&display=swap">
 <!-- 스킨: 여기 두 줄의 이름만 바꾸면 그래픽이 바뀌어요 (pixel = 1차 시안, cozy = 2차) -->
-<link rel="stylesheet" href="skins/cozy.css?v=20261202b">
+<link rel="stylesheet" href="skins/cozy.css?v=20261209k">
 <style>
 /* VOICE: 아늑하고 귀여운 픽셀 게임 속 열람실
    IDEA: 화면 전체가 게임 맵. 위아래 6석씩, 가운데 라운지를 내 캐릭터가 걸어다녀요
@@ -72,7 +72,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seat.empty .nt{color:var(--muted);border-color:var(--line-2);border-style:solid}
 .seat.bottom .nt{top:100%;bottom:auto;transform:translate(-50%,1px)}
 .catbub{position:absolute;transform:translate(-50%,-100%);background:var(--paper);border:1.6px solid var(--ink);font-family:var(--f-display);font-size:15px;line-height:1.2;padding:1px 8px;white-space:nowrap;pointer-events:none;z-index:4;animation:pop .25s steps(3)}
-.deskview{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;overflow:hidden}
+/* 책상에 앉으면 화면을 반으로: 위는 라운지, 아래는 공부 화면. 집중 모드(body.focus)면 공부 화면만 꽉 차게 */
+.deskview{position:relative;flex:1 1 0;min-height:0;display:flex;align-items:flex-end;justify-content:center;z-index:5;overflow:hidden;border-top:3px solid var(--ink)}
+body.split .stage{flex:1 1 0;min-height:0}
+body.focus .bar,body.focus .stage,body.focus .toast,body.focus .pop,body.focus .drowsybar{display:none!important}
+body.focus .deskview{border-top:0}
+/* PC: 좌우 반반 (왼쪽 라운지, 오른쪽 공부 화면) */
+body.split:not(.port):not(.focus){display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr)}
+body.split:not(.port):not(.focus) :is(.bar,.hud){grid-column:1/-1}
+body.split:not(.port):not(.focus) .deskview{border-top:0;border-left:3px solid var(--ink)}
+/* 하단 회색 안내 글씨는 숨김 (닉네임 바꾸기만 남겨요) */
+#myNote,#acctText{display:none}
+body.focus #btnMusic{top:calc(12px + env(safe-area-inset-top,0px))!important}
 .deskbox{position:relative;flex:none}
 .deskbox canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .dgoal{position:absolute;transform:translate(-50%,-50%) rotate(-3deg);font-family:var(--f-display);font-size:clamp(12px,1.6vw,22px);color:#5a3a20;max-width:9.5%;text-align:center;line-height:1.1;word-break:keep-all;pointer-events:none}
@@ -132,10 +143,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seat.me .nt{background:#5f8a4a!important;border-color:var(--ink)}
 .seat.me .nt .t{color:#5f8a4a!important}
 .seat.me{border-color:#5f8a4a!important;background:rgba(95,138,74,.14)!important}
-#btnMusic{position:fixed;top:64px;right:12px;z-index:6;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:rgba(255,250,245,.85);border:0;border-radius:4px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#btnMusic:hover,#btnMusic:active,#btnMusic:focus{background:rgba(255,250,245,.85)}
-body.port #btnMusic,body.port #btnMusic:hover,body.port #btnMusic:active,body.port #btnMusic:focus{background:none}
-@media (hover:hover){#btnMusic:hover{opacity:.7}}
+#btnMusic{position:fixed;top:calc(70px + env(safe-area-inset-top,0px));right:12px;z-index:6;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.6);border:0;border-radius:8px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#btnMusic:active{transform:scale(.94)}
 #btnMusic .mute{display:none}#btnMusic.off .mute{display:inline}#btnMusic.off .wave{display:none}
 .metag b{display:block}.metag small{display:block;font-size:12px;font-weight:400;line-height:14px;padding-bottom:2px;color:#efe8ff;max-width:140px;overflow:hidden;text-overflow:ellipsis}
 .metag{text-align:center;position:absolute;transform:translate(-50%,-100%);background:var(--accent);color:#fff;border:2px solid var(--ink);font-size:13px;font-weight:700;line-height:20px;padding:0 7px;white-space:nowrap;pointer-events:none}
@@ -252,13 +261,13 @@ body.port #btnMusic,body.port #btnMusic:hover,body.port #btnMusic:active,body.po
 /* 휴대폰 세로 화면: 방이 화면을 꽉 채우고, 아래엔 타이머와 버튼만 */
 body.port .stage{background:#e3b27a;overflow:hidden}
 body.port .clock,body.port .count,body.port #myPill,body.port .acct,body.port .goal,body.port .goalform,body.port #myNote{display:none!important}
-body.port .hud{display:block;padding-top:10px}
-body.port .hud .grp:first-child{display:block}
-body.port .bigtime{font-size:44px}
-body.port .hud .grp:not(:first-child){display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:10px}
-body.port .hud .btn{min-height:48px;font-size:18px}
+body.port .hud{flex-wrap:nowrap;gap:16px;padding-top:8px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+body.port .bigtime{font-size:clamp(30px,10vw,40px);white-space:nowrap}
+body.port .hud .grp:first-child{flex:none}
+body.port .hud .grp:not(:first-child){flex:1;gap:10px}
+#btnFocus[aria-pressed=true]{background:var(--accent);color:#fff}
+body.port .hud .btn{flex:1 1 0;padding:4px 6px;white-space:nowrap;min-height:50px;font-size:18px}
 body.port .roomtitle{font-size:17px}
-body.port #btnMusic{top:84px;right:24px}
 @media (max-width:640px){.count,.chip{display:none}.bar{gap:8px;flex-wrap:nowrap}.bar h1{font-size:19px;margin-right:auto}.tool span{display:none}.tool{padding:3px 6px}.clock{font-size:22px}.hud{gap:6px 10px}.bigtime{font-size:28px}.hud .tip{display:none}.goal{padding:2px 3px 2px 8px}#goalText{font-size:16px;max-width:120px}.btn{min-height:40px;padding:4px 12px;font-size:16px}.acct{margin-left:0}}
 /* 휴게실: 라운지 오른쪽 카펫으로 들어가는 방 */
 .rest-tag{font-size:13px;padding:0 6px;z-index:2}
@@ -328,6 +337,13 @@ body.port #btnMusic{top:84px;right:24px}
 .wpaper{padding:12px 12px 10px;background:#fffaf0;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 #fireCv,.firefade{transition:transform .38s cubic-bezier(.3,.8,.3,1)}
 .firepop.writing #fireCv,.firepop.writing .firefade{transform:translateY(-17%)}
+/* 휴대폰에서 고민 쓸 때: 팝업을 키보드 위 남는 공간에 맞추고, 불은 메모지 위로 올려요 */
+#fire.kb{justify-content:flex-start}
+.firepop.kb{width:min(420px,100%);aspect-ratio:auto;height:calc(var(--vh,100vh) - var(--ft,20px) - var(--fb,20px));max-height:525px}
+.firepop.kb #fireCv{height:auto;bottom:auto;aspect-ratio:4/5}
+.firepop.kb.writing #fireCv{transform:translateY(calc(var(--up,60px) * -1))}
+.firepop.kb .worrypanel textarea{height:72px}
+.firepop.kb .firefade{display:none}
 .firepop.writing{background:#0e0710}
 @keyframes wpanel{from{opacity:0;transform:translateY(16px)}}
 .worrypanel textarea{display:block;width:100%;height:112px;padding:2px 4px;border:0;background:transparent;font-family:"LeeSeoyun","Gaegu",cursive;font-size:21px;line-height:1.4;color:#2b2238;resize:none;outline:none}
@@ -368,6 +384,7 @@ body.port #btnMusic{top:84px;right:24px}
     <canvas id="room" width="640" height="464" aria-hidden="true"></canvas>
     <span class="metag" id="meTag" hidden></span>
   </div>
+</main>
   <div class="deskview" id="deskView" hidden>
     <div class="deskbox" id="deskBox">
       <canvas id="deskCv" width="240" height="135" aria-label="내 책상"></canvas>
@@ -377,8 +394,7 @@ body.port #btnMusic{top:84px;right:24px}
       <div class="dbtns">
       </div>
     </div>
-  </div>
-</main>
+    </div>
 
 <footer class="hud" aria-label="내 상태">
   <div class="grp"><span class="pill empty" id="myPill">입장 전</span><span class="bigtime" id="myTime">00:00:00</span></div>
@@ -386,7 +402,8 @@ body.port #btnMusic{top:84px;right:24px}
   <form class="goalform" id="goalForm" hidden><input id="goalInput" maxlength="14" aria-label="오늘 공부할 것" autocomplete="off"><button class="btn primary" type="submit" style="min-height:36px;padding:2px 12px">저장</button></form>
   <div class="grp">
     <button class="btn primary" id="btnMain" disabled>휴식하기</button>
-    <button class="btn ghost" id="btnLeave" disabled>퇴실</button>
+    <button type="button" class="btn" id="btnFocus" aria-pressed="false" hidden>집중 모드</button>
+    <button class="btn ghost" id="btnLeave" disabled hidden>퇴실</button>
   </div>
   <span class="tip" id="myNote">로그인하면 라운지에 내 캐릭터가 나타나요.</span>
   <div class="acct"><span class="small" id="acctText">로그인 전</span><button type="button" class="linkbtn" id="btnLogout" hidden>로그아웃</button></div>
@@ -533,10 +550,10 @@ body.port #btnMusic{top:84px;right:24px}
 </div>
 <div class="pop" id="pop" hidden></div>
 <div class="toast" id="toast" hidden></div>
-<script src="skins/cozy.js?v=20261202b"></script>
-<script src="vendor/supabase.js?v=20261202b"></script>
-<script src="net.js?v=20261202b"></script>
-<script src="app.js?v=20261202b"></script>
-<script src="music.js?v=20261202b"></script>
+<script src="skins/cozy.js?v=20261209k"></script>
+<script src="vendor/supabase.js?v=20261209k"></script>
+<script src="net.js?v=20261209k"></script>
+<script src="app.js?v=20261209k"></script>
+<script src="music.js?v=20261209k"></script>
 </body>
 </html>

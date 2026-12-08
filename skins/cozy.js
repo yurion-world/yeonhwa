@@ -781,7 +781,8 @@ function drawDesk(canvas,f,st){
    S('vine',cx-9,base-10)}
   // ── 창 (숲과 하늘)
   T(0);
-  const wx=ML?ML.wx:56,wy=ML?ML.wy:10,ww=ML?ML.ww:128,wh=ML?ML.wh:64;
+  // 커튼이 화면 맨 위에 딱 붙도록 창문을 위로 늘려요 (높이는 짝수로 맞춰 창살이 흐려지지 않게)
+  const wx=ML?ML.wx:56,ww=ML?ML.ww:128,wb=ML?ML.wy+ML.wh:74,w0=(ML?0:Y0)+8,wy=w0-(wb-w0)%2,wh=wb-wy;
   const bands=night?['#1b2350','#222d62','#2b3a74','#34468a']:dusk?['#e98a76','#f2a585','#f7c196','#fbdcae']:['#86c4ea','#9bd0ef','#b2dcf3','#cbe8f6'];
   for(let j=0;j<wh;j++){const q=Math.min(3,Math.floor(j/(wh/4))),rem=(j%(wh/4))/(wh/4);for(let i=0;i<ww;i++)R(rem>.7&&((i+j)%2===0)?bands[Math.min(3,q+1)]:bands[q],wx+i,wy+j,1,1)}
   if(night){const sr=rnd(11);for(let k=0;k<18;k++){const a=wx+2+Math.floor(sr()*(ww-4)),c=wy+2+Math.floor(sr()*(wh-22));R((f+k)%5?'#e9e3c4':'#fff8dc',a,c,1,1)}
@@ -833,13 +834,13 @@ function drawDesk(canvas,f,st){
    panel(L,1);panel(Rr,-1);
    // 발란스: 위 작은 주름 띠 + 주름 몸통 + 물결 밑단
    const VL=wx-13,VW=ww+26;
-   for(let i=0;i<VW;i++){const px=VL+i,b2=Math.round((Math.sin(i/2.2)+1)*.8);
-     R(DO,px,wy-9+b2,1,1);for(let y=wy-8+b2;y<wy-5;y++)R(i%3===0?CF:CH,px,y,1,1);
+   for(let i=0;i<VW;i++){const px=VL+i;
+     for(let y=(ML?0:Y0);y<wy-5;y++)R(i%3===0?CF:CH,px,y,1,1);
      R(DO,px,wy-5,1,1);
      const hem=wy+3+Math.round((Math.sin(i/3.3)+1)*1.5);
      for(let y=wy-4;y<hem;y++)R(i%4===3?CF:(i%4===0?CH:CB),px,y,1,1);
      R(DO,px,hem,1,1)}
-   R(DO,VL-1,wy-8,1,12);R(DO,VL+VW,wy-8,1,12)}
+   R(DO,VL-1,wy-9,1,13);R(DO,VL+VW,wy-9,1,13)}
   T('note');
   // ── 오른쪽 벽: 포스트잇 3장 (네모 · 하트 · 조금 작은 네모, 크기는 비슷하게)
   const note=(X,Y,w,h,c,c2,pin)=>{R(DO,X-1,Y-1,w+2,h+2);R(c,X,Y,w,h);R(c2,X,Y+h-2,w,2);R('rgba(255,255,255,.5)',X,Y,w,1);R(pin,X+Math.floor(w/2)-1,Y-2,3,2);R('#ffffff',X+Math.floor(w/2)-1,Y-2,1,1)};
