@@ -158,7 +158,7 @@ function moveMe(target,si,then){
     if(si!==null){me.res=null;me.where='seat';me.seat=si;me.state='study';me.onBreak=false;me.lastSeat=si;me.next=cfg.check;me.prompt=false;me.pending=0;toast(`${si+1}번 자리에 앉았어요. 집중 시작!`);showDesk()}
     else{me.where='lounge';me.state='lounge';me.px=target.x;me.py=target.y;if(then)then()}
   });
-  if(then)mw.dur=Math.min(mw.dur,800); // 다른 방으로 갈 때: 걷기 0.8초 + 전환 화면 1.1초, 어디서 출발해도 2초 안에 도착
+  if(then)mw.dur=Math.min(mw.dur,1850); // 다른 방으로 갈 때: 걷기 최대 1.85초 + 전환 화면 1.1초, 어디서 출발해도 3초 안에 도착
   renderSeats();renderMe();
 }
 function enterRoom(){
