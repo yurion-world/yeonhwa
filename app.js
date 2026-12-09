@@ -920,6 +920,29 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('records').hidden
 recLoad();
 /* ---------- 시작 ---------- */
 buildSeats();buildPick();layout();try{Net.start()}catch(e){console.error(e)}renderMe();
+// 방문 기록 (관리자 화면의 오늘/7일 방문자용): 브라우저마다 하루 한 번, 나라만 남겨요.
+// 나라는 IP가 아니라 기기의 시간대로 추정해요. 시간대로 모르면 브라우저 언어의 지역을 써요.
+function visitCountry(){
+  const Z={Seoul:'KR',Tokyo:'JP',Shanghai:'CN',Chongqing:'CN',Hong_Kong:'HK',Taipei:'TW',Singapore:'SG',Bangkok:'TH',Ho_Chi_Minh:'VN',Saigon:'VN',Manila:'PH',
+    Jakarta:'ID',Kuala_Lumpur:'MY',Kolkata:'IN',Calcutta:'IN',Dubai:'AE',Ulaanbaatar:'MN',Pyongyang:'KP',Auckland:'NZ',London:'GB',Paris:'FR',Berlin:'DE',
+    Madrid:'ES',Rome:'IT',Amsterdam:'NL',Brussels:'BE',Zurich:'CH',Vienna:'AT',Stockholm:'SE',Oslo:'NO',Copenhagen:'DK',Helsinki:'FI',Warsaw:'PL',
+    Lisbon:'PT',Dublin:'IE',Prague:'CZ',Istanbul:'TR',Moscow:'RU',Toronto:'CA',Vancouver:'CA',Montreal:'CA',Edmonton:'CA',Mexico_City:'MX',
+    Sao_Paulo:'BR',Buenos_Aires:'AR',Santiago:'CL',Bogota:'CO',Lima:'PE',Honolulu:'US',Anchorage:'US',Guam:'GU'};
+  let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  const city=tz.split('/').pop();
+  if(Z[city])return Z[city];
+  if(/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Detroit|Indiana|Kentucky|Boise)/.test(tz))return 'US';
+  if(/^Australia\//.test(tz))return 'AU';
+  const m=/-([A-Z]{2})$/.exec(navigator.language||'');return m?m[1]:'ZZ';
+}
+setTimeout(()=>{try{
+  const db=Net.db;if(!db)return;
+  const day=new Date().toLocaleDateString('sv',{timeZone:'Asia/Seoul'});
+  if(localStorage.getItem('yeonhwa-visit')===day)return;
+  let vid=localStorage.getItem('yeonhwa-vid');
+  if(!vid){vid=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));localStorage.setItem('yeonhwa-vid',vid)}
+  db.from('visits').insert({vid,country:visitCountry()}).then(({error})=>{if(!error||error.code==='23505')localStorage.setItem('yeonhwa-visit',day)});
+}catch(e){}},3000);
 setInterval(tick,250);
 setInterval(()=>{frame++;if(!animOn)renderSeats();drawDesk(frame)},600);
 setInterval(()=>{if(deskOn&&me.state==='study'){$('deskClock').textContent=deskTime(me.ms)}},250);
