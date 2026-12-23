@@ -164,6 +164,12 @@ setInterval(render,1000);
 // 쪽지가 150장 이상 쌓이면 '하루 리셋으로 바꿀 때'라고 알려줘요. 종을 눌러 확인하기 전까지 빨간 표시가 남아요.
 const NOTE_LIMIT=150,READ_KEY='yeonhwa-admin-alert-read';
 let total=0,alerts=[];
+// 이달의 책 감상이 8개 쌓이면 알려줘요 (책을 바꾸면 BOOK_ID도 바꿔 주세요)
+const BOOK_ID='storybrand',BOOK_LIMIT=8;let bookN=0;
+async function countBook(){
+  const {count,error}=await sb.from('book_comments').select('id',{count:'exact',head:true}).eq('book',BOOK_ID);
+  if(!error&&typeof count==='number'){bookN=count;checkAlerts()}
+}
 const isRead=k=>{try{return localStorage.getItem(READ_KEY+':'+k)==='1'}catch(e){return false}};
 const markRead=k=>{try{localStorage.setItem(READ_KEY+':'+k,'1')}catch(e){}};
 function renderAlerts(){
@@ -176,6 +182,8 @@ function checkAlerts(){
   alerts=[];
   if(total>=NOTE_LIMIT)alerts.push({k:'notes-'+NOTE_LIMIT,title:`방명록 쪽지가 ${total}장 쌓였어요`,
     body:`기준 ${NOTE_LIMIT}장을 넘었어요. 이제 방명록을 하루마다 리셋되는 방식으로 바꿀 때예요. Claude에게 "쪽지 하루 리셋으로 바꿔줘"라고 말해 주세요.`});
+  if(bookN>=BOOK_LIMIT)alerts.push({k:'book-'+BOOK_ID+'-'+BOOK_LIMIT,title:`책 감상이 ${bookN}개 쌓였어요`,
+    body:'책 페이지에는 최신 10개까지만 보여요. 10개씩 더 보기가 필요하면 Claude에게 말해 주세요.'});
   const fresh=alerts.filter(a=>!isRead(a.k));
   if(fresh.length&&!checkAlerts.shown){checkAlerts.shown=true;$('bell').classList.add('ring');
     const t=$('atoast');t.textContent='🔔 '+fresh[0].title;t.hidden=false;setTimeout(()=>{t.hidden=true},4000)}
@@ -196,6 +204,7 @@ async function loadNotes(){
   $('notes').innerHTML=data.length?data.map(r=>`<div class="note" style="background:${/^#[0-9a-f]{6}$/i.test(r.color)?r.color:'#fff3a8'}">${esc(r.body)}<span class="m">- ${esc(r.name)} · ${new Date(r.created_at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<div class="empty" style="grid-column:1/-1">아직 남긴 쪽지가 없어요.</div>';
 }
 loadNotes();setInterval(loadNotes,60000);
+countBook();setInterval(countBook,60000);
 // 방문자: 오늘 / 최근 7일 (한국 시간 기준), 7일 나라별
 const regionName=(()=>{let dn=null;try{dn=new Intl.DisplayNames(['ko'],{type:'region'})}catch(e){}
   return c=>c==='ZZ'?'알 수 없음':(dn&&dn.of(c))||c})();

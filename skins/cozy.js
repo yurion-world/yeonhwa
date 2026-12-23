@@ -505,7 +505,10 @@ function vintageRug(X,Y,w,h){
   for(let i=1;i<w-1;i+=2){R(CR,X+i,Y-2,1,2);R(CR,X+i,Y+h,1,2)}
 }
 // 겹치지 않게 흩어 놓기 (화면 너비마다 같은 배치)
+let LCASE=null; // 라운지 책장 위치 (누르면 이달의 책)
+const caseRect=(X,base,k)=>({x:X-2,y:base-34*k,w:45*k,h:37*k});
 function scatter(cx){
+  LCASE=null;
   const r=rnd(4021+W*3),placed=[],out=[];
   const L=G.LY;
   if(G.port){ // 세로 화면: 러그 오른쪽 아래 책장, 화분은 빈 곳에
@@ -533,7 +536,7 @@ function scatter(cx){
   const cs=out.find(o=>o[0]==='case');
   if(cs){const lx=cs[1]-14,rx=cs[1]+52;out.push(['rose',rx+12<W-52?rx:lx,cs[2]+4,99])}
   out.sort((a,b)=>a[2]-b[2]).forEach(([t,xx,bb,n])=>{
-    if(t==='case')bookcase(xx,bb);else if(t==='rose')potPlantRose(xx+8,bb);else if(t==='orange')potPlantOrange(xx+8,bb);else potPlantLeaf(xx+6,bb);
+    if(t==='case'){bookcase(xx,bb);LCASE=caseRect(xx,bb,1)}else if(t==='rose')potPlantRose(xx+8,bb);else if(t==='orange')potPlantOrange(xx+8,bb);else potPlantLeaf(xx+6,bb);
   });
 }
 function drawBg(){
@@ -1145,6 +1148,7 @@ return {
   get restFires(){return RL.items.filter(i=>i[0]==='fire').map(i=>({x:i[1],y:i[2]}))},
   get restBoard(){const b=RL.items.find(i=>i[0]==='board');return b?{x:b[1],y:b[2]-56,w:72,h:56}:null},
   get zSpots(){return ZS},
+  bookHit(a,b,rest){const s=rest?RL.items.filter(i=>i[0]==='shelf').map(i=>caseRect(i[1]+7,i[2],1.2)):(LCASE?[LCASE]:[]);return s.some(r=>a>=r.x&&a<=r.x+r.w&&b>=r.y&&b<=r.y+r.h)},
   drawRoom(v){
     ZS=[];x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(bg,0,0);
     kitty(v.f,v.cat,v.now);

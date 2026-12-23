@@ -186,6 +186,7 @@ $('room').addEventListener('click',e=>{
     if(!me.inRest&&lx>W-46&&lx<W-10){moveMe({x:W-28,y:LY},null,enterRest);return}
     if(me.inRest&&lx>10&&lx<46){moveMe({x:28,y:LY},null,exitRest);return}
   }
+  if(Skin.bookHit&&Skin.bookHit(lx,ly,me.inRest)){closePop();openBook(me.name,toast);return}
   if(me.inRest&&Skin.restFires){const f=Skin.restFires.find(f=>Math.abs(lx-f.x)<=18&&ly>=f.y-30&&ly<=f.y+8);if(f){openFire();return}}
   if(me.inRest&&Skin.restBoard){const b=Skin.restBoard;if(lx>=b.x&&lx<=b.x+b.w&&ly>=b.y&&ly<=b.y+b.h){openNotes();return}}
   const t={x:Math.round(Math.min(W-22,Math.max(22,lx))),y:Math.round(Math.min(me.inRest?RMAX:LMAX,Math.max(me.inRest?RMIN:LMIN,ly-20)))};
@@ -779,7 +780,7 @@ $('ntext').addEventListener('input',()=>{$('ncount').textContent=`${$('ntext').v
 $('nwrite').addEventListener('submit',e=>{
   e.preventDefault();const t=$('ntext').value.trim();if(!t){$('ntext').focus();return}
   // 색은 고르지 않고 랜덤으로 붙어요
-  {const wait=60000-(Date.now()-lastNoteAt);if(wait>0){toast(`새 쪽지는 ${Math.ceil(wait/1000)}초 뒤에 붙일 수 있어요`);return}}
+  {const wait=60000-(Date.now()-lastNoteAt);if(wait>0){$('ncount').textContent=`새 쪽지는 ${Math.ceil(wait/1000)}초 뒤에 붙일 수 있어요`;return}}
   const n={t,c:NOTE_COLORS[Math.floor(Math.random()*NOTE_COLORS.length)],n:(me.name||'익명').slice(0,20),d:Date.now()};
   const done=()=>{lastNoteAt=Date.now();try{localStorage.setItem('yeonhwa-note-at',lastNoteAt)}catch(e){}closeWrite();renderPile();toast('쪽지를 보드에 붙였어요');showNote(n);blendIn(0)};
   const sb=$('nwrite').querySelector('[type=submit]');if(sb)sb.disabled=true;
