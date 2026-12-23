@@ -52,7 +52,7 @@ const BOOKS=[{
 .bshelf span{display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);border:2px dashed var(--line-2)}
 @media (max-width:420px){.bookhead img{width:92px}}
 #book .bookbox{box-shadow:none}
-@media (max-width:640px){#book .bookbox{max-height:64%;position:relative;top:-3%}}`;
+@media (max-width:640px){#book .bookbox{max-height:67%;position:relative;top:-3%}}`;
   document.head.appendChild(css);
   const o=document.createElement('div');o.className='overlay';o.id='book';o.hidden=true;
   o.innerHTML='<div class="dialog bookbox" role="dialog" aria-label="이달의 추천 책"></div>';

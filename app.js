@@ -576,7 +576,7 @@ let rulesThen=null;
 function openRules(then){rulesThen=then||null;closePop();$('rules').hidden=false;$('btnRulesOk').focus()}
 function closeRules(){if($('rules').hidden)return;$('rules').hidden=true;const t=rulesThen;rulesThen=null;if(t)t()}
 function openCheers(){closePop();unread=0;setBadge();$('cheers').hidden=false;$('btnCheersOk').focus()}
-$('btnRules').onclick=e=>{e.stopPropagation();openRules(null)};
+$('btnName').onclick=e=>{e.stopPropagation();if(me.name)openEdit();else showLogin()};
 $('btnCheers').onclick=e=>{e.stopPropagation();openCheers()};
 $('btnRulesOk').onclick=closeRules;
 $('btnCheersOk').onclick=()=>{$('cheers').hidden=true};
@@ -787,8 +787,8 @@ $('nwrite').addEventListener('submit',e=>{
   const fin=()=>{if(sb)sb.disabled=false};
   if(Net.db){
     Net.db.from('notes').insert({body:n.t,color:n.c,name:n.n}).then(({error})=>{fin();
-      if(error){if(!notesOnline){myNotes.unshift(n);saveNotes();done()}else toast('쪽지를 붙이지 못했어요. 잠시 후 다시 해 주세요');return}
-      notesOnline=true;sharedNotes.unshift(n);done()},()=>{fin();toast('쪽지를 붙이지 못했어요. 잠시 후 다시 해 주세요')});
+      if(error){if(!notesOnline){myNotes.unshift(n);saveNotes();done()}else $('ncount').textContent='붙이지 못했어요. 잠시 후 다시 해 주세요';return}
+      notesOnline=true;sharedNotes.unshift(n);done()},()=>{fin();$('ncount').textContent='붙이지 못했어요. 잠시 후 다시 해 주세요'});
   }else{fin();myNotes.unshift(n);saveNotes();done()}
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||$('notes').hidden)return;if(!$('nwrite').hidden)closeWrite();else if($('pile').querySelector('.bignote'))closeBig();else closeNotes()});
@@ -950,7 +950,7 @@ setInterval(()=>{if(deskOn&&me.state==='study'){$('deskClock').textContent=deskT
 setInterval(simStep,4500);
 setTimeout(joinSim,8000);setInterval(joinSim,20000);setInterval(balanceSims,500);
 let acc=null;try{acc=loadAcc()}catch(e){}
-if(acc&&acc.name){me.animal=acc.animal||'cat';me.name=acc.name;me.goal=acc.goal||'';me.provider=LOGIN_ENABLED?(acc.provider||'카카오'):'';renderMe();toast(`${me.name} 님, 어서 오세요!`);openRules(enterRoom)}
+if(acc&&acc.name){me.animal=acc.animal||'cat';me.name=acc.name;me.goal=acc.goal||'';me.provider=LOGIN_ENABLED?(acc.provider||'카카오'):'';renderMe();toast(`${me.name} 님, 어서 오세요!`);enterRoom()}
 else showLogin();
 
 /* ---------- 불멍 (휴게실 모닥불 팝업) ---------- */
